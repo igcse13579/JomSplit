@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JomSplit – Employer claim review (demo)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .check-row { display: flex; gap: 12px; align-items: flex-start; padding: 11px 0; border-bottom: 1px solid var(--line); }
+    .check-row:last-child { border-bottom: 0; }
+    .check-row .icon { width: 34px; height: 34px; border-radius: 10px; flex: none; font-weight: 700; }
+    .verify-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .verify-actions { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body class="verify-page">
+  <div class="verify-wrap">
+    <div class="verify-top">
+      <a class="logo" href="../index.html"><span class="logo-mark" aria-hidden="true"></span><span>Jom<span class="split">Split</span></span></a>
+      <span class="badge sim">Employer view · secure link (simulated)</span>
+    </div>
+    <div id="verify"></div>
+    <p class="fine mt-3">Demo only. Access is limited to this one claim and was granted by the employee. JomSplit verifies the record; the employer approves and reimburses through its own payroll or expense process. JomSplit never holds or moves the money.</p>
+  </div>
+
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script>
+  (function () {
+    var D = window.JS_DATA, store = JS.store, rm = JS.rm, esc = JS.esc;
+    var root = document.getElementById('verify');
+    var LIMIT = 80; // "Client meals up to RM80 per person"
+
+    var STATUS = {
+      submitted: ['Waiting for your review', 'warn'], approved: ['Approved', 'ok'], rejected: ['Rejected', 'bad'],
+      info: ['More info requested', 'warn'], reimbursed: ['Reimbursed', 'ok']
+    };
+
+    function check(ok, title, sub) {
+      var cls = ok === true ? 'ok' : ok === 'warn' ? 'warn' : 'bad';
+      var mark = ok === true ? '✓' : ok === 'warn' ? '!' : '✕';
+      return '<div class="check-row"><span class="icon ' + cls + '">' + mark + '</span><div><b>' + title + '</b><div class="small muted">' + sub + '</div></div></div>';
+    }
+
+    function render() {
+      var c = store.get('claim', null);
+      if (!c) {
+        root.innerHTML = '<div class="card center" style="padding:32px">' +
+          '<h2>No claim to review yet</h2>' +
+          '<p class="muted">In the diner app: pay your share of a bill, open the receipt, choose <b>Business meal</b> and tap <b>Create a corporate claim</b>. The secure link then opens here.</p>' +
+          '<a class="btn btn-primary mt-2" href="../app.html">Open the diner app</a></div>';
+        return;
+      }
+      var s = STATUS[c.status] || [c.status, 'grey'];
+      var overLimit = c.amount > LIMIT;
+      var dup = (D.dinerFinance.claims || []).some(function (p) { return p.billNo && p.billNo === c.billNo; });
+      var p = c.per || {};
+      var items = (c.items || []).map(function (it) {
+        return '<tr><td>' + esc(it.name) + '</td><td class="num">' + (it.part != null ? rm(it.part) : 'shared') + '</td></tr>';
+      }).join('');
+      var decided = c.status === 'approved' || c.status === 'rejected' || c.status === 'reimbursed';
+
+      root.innerHTML =
+        '<div class="hero-card">' +
+          '<div class="row between nowrap"><div class="label">Claim ' + esc(c.id) + '</div><span class="badge on-dark">' + s[0] + '</span></div>' +
+          '<div class="big num mt-1">' + rm(c.amount) + '</div>' +
+          '<div class="sub">' + esc(c.employee) + ' · ' + esc(c.purpose) + '</div>' +
+          '<div class="sub">' + esc(c.place) + ' · Bill ' + esc(c.billNo) + '</div>' +
+        '</div>' +
+
+        '<div class="grid-2 mt-2" style="align-items:start">' +
+          '<div class="card"><h3>Verification checks</h3>' +
+            check(true, 'Payment confirmed by provider', esc(c.payMethod) + ' · ref ' + esc(c.payRef) + ' (simulated)') +
+            check(true, 'Linked to the original table bill', 'Bill ' + esc(c.billNo) + ' from the restaurant’s POS record') +
+            check(true, 'Employee’s own share only', c.mode === 'full' ? 'Employee paid the full table bill' : 'Split by ' + esc(c.mode) + ' · not the whole table total') +
+            check(!dup, dup ? 'Possible duplicate claim' : 'No duplicate claim found', dup ? 'This bill was already claimed' : 'This bill has not been claimed before') +
+            check(true, 'Employee consent recorded', 'Shared: this receipt, their share and payment status only') +
+            check(overLimit ? 'warn' : true, overLimit ? 'Above policy limit' : 'Within company policy', esc(D.employer.policy) + (overLimit ? ' · needs manager review' : '')) +
+          '</div>' +
+
+          '<div class="receipt"><h3>Itemised share</h3>' +
+            '<table class="table" style="margin-top:6px"><tbody>' + (items || '<tr><td colspan="2" class="muted">Equal / percentage split — see totals</td></tr>') + '</tbody></table>' +
+            '<div class="rc-sep"></div>' +
+            (p.subtotal != null ?
+              '<div class="kv"><span>Items</span><span class="num">' + rm(p.subtotal / 100) + '</span></div>' +
+              (p.discount ? '<div class="kv"><span>Restaurant voucher</span><span class="num">' + rm(-p.discount / 100) + '</span></div>' : '') +
+              '<div class="kv"><span>Service charge</span><span class="num">' + rm(p.serviceCharge / 100) + '</span></div>' +
+              '<div class="kv"><span>SST</span><span class="num">' + rm(p.sst / 100) + '</span></div>' : '') +
+            '<div class="kv total"><span>Claim amount</span><span class="num">' + rm(c.amount) + '</span></div>' +
+          '</div>' +
+        '</div>' +
+
+        (c.note ? '<div class="alert info mt-2"><span class="alert-ico">💬</span><div><b>Your note to the employee:</b> ' + esc(c.note) + '</div></div>' : '') +
+
+        '<div class="card mt-2"><h3>Decision</h3>' +
+          (decided
+            ? '<p class="muted">You marked this claim <b>' + s[0].toLowerCase() + '</b>. The employee sees the update in their JomSplit Wallet.</p>' +
+              (c.status === 'approved' ? '<button class="btn btn-primary" data-act="reimbursed">Mark as reimbursed (paid via payroll)</button> ' : '') +
+              '<button class="btn btn-ghost" data-act="undo">Undo decision (demo)</button>'
+            : '<label class="field"><span>Note to employee (optional)</span><input type="text" id="note" placeholder="e.g. Please add the client name" autocomplete="off"></label>' +
+              '<div class="verify-actions">' +
+                '<button class="btn btn-primary" data-act="approved">Approve</button>' +
+                '<button class="btn btn-outline" data-act="info">Request more info</button>' +
+                '<button class="btn btn-danger" data-act="rejected">Reject</button>' +
+              '</div>') +
+        '</div>';
+    }
+
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]');
+      if (!b) return;
+      var c = store.get('claim', null);
+      if (!c) return;
+      var act = b.getAttribute('data-act');
+      var noteEl = document.getElementById('note');
+      var note = noteEl ? noteEl.value.trim() : '';
+      if (act === 'info' && !note) note = 'Please add the client’s name and company.';
+      if (act === 'undo') { c.status = 'submitted'; c.note = ''; }
+      else { c.status = act; if (act !== 'reimbursed') c.note = note; }
+      store.set('claim', c);
+      JS.toast({ approved: 'Claim approved', rejected: 'Claim rejected', info: 'Request sent to employee', reimbursed: 'Marked as reimbursed', undo: 'Decision undone' }[act]);
+      render();
+    });
+
+    window.addEventListener('storage', render);
+    render();
+  })();
+  </script>
+</body>
+</html>

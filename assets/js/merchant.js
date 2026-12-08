@@ -1,0 +1,237 @@
+/* =========================================================
+   JomSplit prototype — merchant web app shell
+   Sidebar, fake merchant login, outlet picker, SVG chart helpers.
+   Each merchant/*.html page sets <body data-page="..."> and the
+   page itself is rendered by merchant-pages.js (window.MPAGES).
+   ========================================================= */
+(function () {
+  'use strict';
+  var store = JS.store, esc = JS.esc, rm = JS.rm;
+  var M = window.JS_MDATA;
+
+  // ---------- icons ----------
+  function svg(p) { return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>'; }
+  var IC = {
+    dash: svg('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'),
+    ready: svg('<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>'),
+    recon: svg('<path d="M4 7h13l-3-3M20 17H7l3 3"/>'),
+    closing: svg('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
+    forecast: svg('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
+    scen: svg('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
+    budget: svg('<path d="M12 3v18M17 7.5C17 5.6 14.8 4.5 12 4.5S7 5.6 7 7.5 9.2 10.3 12 11s5 1.6 5 3.5-2.2 3-5 3-5-1.1-5-3"/>'),
+    outlets: svg('<path d="M3 10l2-6h14l2 6M4 10v10h16V10M9 20v-6h6v6"/>'),
+    rewards: svg('<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8c3 0 6-1 6-1.5S14 4 12 8z"/>'),
+    report: svg('<path d="M6 3h9l5 5v13H6z"/><path d="M14 3v6h6M9 17v-3M12 17v-6M15 17v-4"/>'),
+    orders: svg('<path d="M5 4h14v16H5z"/><path d="M9 8h6M9 12h6M9 16h3"/>'),
+    labour: svg('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4a3 3 0 0 1 0 6M21 20c0-2.6-1.6-4.8-4-5.6"/>'),
+    feedback: svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8.5l.9 1.8 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/>'),
+    setup: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+    health: svg('<path d="M3 12h4l2-5 4 10 2-5h6"/>'),
+    sub: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>'),
+    logout: svg('<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>'),
+    menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+    spark: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>')
+  };
+
+  var NAV = [
+    { group: 'Overview', items: [['dashboard', 'Dashboard', IC.dash, 'P1'], ['readiness', 'Data readiness', IC.ready, 'P2']] },
+    { group: 'Payments', items: [['reconciliation', 'Reconciliation', IC.recon, 'P1'], ['daily-closing', 'Daily closing (OCR)', IC.closing, 'P2']] },
+    { group: 'Financial Assistant', items: [['forecast', 'Cash-flow forecast', IC.forecast, 'P1'], ['scenarios', 'Scenarios', IC.scen, 'P1'], ['budget', 'Budget vs actual', IC.budget, 'P1']] },
+    { group: 'Growth', items: [['outlets', 'Outlets', IC.outlets, 'P2'], ['rewards', 'Rewards & vouchers', IC.rewards, 'P2'], ['value-report', 'Value report', IC.report, 'P2']] },
+    { group: 'Operations', items: [['orders', 'Order checks', IC.orders, 'P3'], ['labour', 'Labour cost', IC.labour, 'P3'], ['feedback', 'Verified feedback', IC.feedback, 'P3']] },
+    { group: 'Account', items: [['setup', 'Setup', IC.setup, ''], ['health-check', 'Health Check', IC.health, ''], ['subscription', 'Subscription', IC.sub, '']] }
+  ];
+
+  // ---------- merchant state ----------
+  var auth = {
+    get: function () { return store.get('merchant', null); },
+    set: function (m) { store.set('merchant', m); },
+    logout: function () { store.remove('merchant'); location.href = 'login.html'; },
+    demo: function () {
+      return { name: M.owner.name, email: M.owner.email, business: 'Dragon One Dining', outlets: 2, pos: 'yes', stage: 'trial', trialDay: M.trial.day, healthDone: true, setupDone: true, demo: true };
+    }
+  };
+  // shared demo data toggles (uploads, decisions…)
+  function st() { return store.get('mstate', {}); }
+  function setSt(fn) { var s = st(); fn(s); store.set('mstate', s); return s; }
+
+  function trialLeft(m) { return Math.max(0, M.trial.length - (m.trialDay || 1)); }
+
+  // data readiness per outlet: Complete / Estimated / Incomplete
+  function readiness(outletId) {
+    var s = st();
+    if (outletId === 'bangsar') return s.bangsarBank ? 'Estimated' : 'Incomplete';
+    return 'Complete';
+  }
+  function readyBadge(r) {
+    var c = r === 'Complete' ? 'ok' : r === 'Estimated' ? 'warn' : 'bad';
+    return '<span class="badge ' + c + '"><span class="dot"></span>' + r + '</span>';
+  }
+
+  function currentOutlet() { return store.get('moutlet', 'ss15'); }
+
+  // ---------- SVG charts ----------
+  // series: [{ values:[], color, dash, width, fill }]; opts: { labels:[], ref:{value,label}, h, money, band:{lo:[],hi:[]} }
+  function lineChart(series, opts) {
+    opts = opts || {};
+    var W = opts.w || 640, H = opts.h || 260, padL = 60, padR = 14, padT = 14, padB = 30;
+    var all = [];
+    series.forEach(function (s) { all = all.concat(s.values); });
+    if (opts.band) all = all.concat(opts.band.lo, opts.band.hi);
+    if (opts.ref) all.push(opts.ref.value);
+    var min = Math.min.apply(null, all), max = Math.max.apply(null, all);
+    var floor0 = min >= 0;
+    if (floor0) min = 0;
+    var span = (max - min) || 1; max += span * 0.06; if (!floor0) min -= span * 0.06; span = max - min;
+    function money(v) { var k = Math.round(v / 1000); if (!k) return 'RM0'; return (k < 0 ? '−' : '') + 'RM' + Math.abs(k) + 'k'; }
+    var n = series[0].values.length;
+    function x(i) { return padL + (W - padL - padR) * (n === 1 ? 0.5 : i / (n - 1)); }
+    function y(v) { return padT + (H - padT - padB) * (1 - (v - min) / span); }
+    var g = '';
+    // grid + y labels
+    var ticks = 4;
+    for (var t = 0; t <= ticks; t++) {
+      var v = min + span * t / ticks, yy = y(v);
+      g += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + yy + '" y2="' + yy + '" stroke="#e1eaf0"/>' +
+        '<text x="' + (padL - 8) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="12.5" fill="#8aa0ad">' + (opts.money === false ? Math.round(v) : money(v)) + '</text>';
+    }
+    if (min < 0) g += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#c0392b" stroke-width="1"/>';
+    // band
+    if (opts.band) {
+      var top = opts.band.hi.map(function (v, i) { return x(i) + ',' + y(v); }).join(' ');
+      var bot = opts.band.lo.map(function (v, i) { return x(i) + ',' + y(v); }).reverse().join(' ');
+      g += '<polygon points="' + top + ' ' + bot + '" fill="#89cff0" opacity=".22"/>';
+    }
+    // reserve line
+    if (opts.ref) {
+      g += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(opts.ref.value) + '" y2="' + y(opts.ref.value) + '" stroke="#93600f" stroke-dasharray="6 4" stroke-width="1.5"/>' +
+        '<text x="' + (W - padR) + '" y="' + (y(opts.ref.value) - 6) + '" text-anchor="end" font-size="12.5" font-weight="600" fill="#93600f">' + esc(opts.ref.label) + '</text>';
+    }
+    series.forEach(function (s) {
+      var pts = s.values.map(function (v, i) { return x(i).toFixed(1) + ',' + y(v).toFixed(1); }).join(' ');
+      g += '<polyline points="' + pts + '" fill="none" stroke="' + s.color + '" stroke-width="' + (s.width || 2.4) + '"' + (s.dash ? ' stroke-dasharray="' + s.dash + '"' : '') + ' stroke-linejoin="round"/>';
+    });
+    // markers
+    (opts.marks || []).forEach(function (mk) {
+      g += '<circle cx="' + x(mk.i) + '" cy="' + y(mk.v) + '" r="5" fill="' + (mk.color || '#c0392b') + '" stroke="#fff" stroke-width="2"/>';
+      if (mk.label) g += '<text x="' + Math.min(W - padR - 4, x(mk.i) + 8) + '" y="' + (y(mk.v) + 16) + '" font-size="12.5" font-weight="600" fill="' + (mk.color || '#c0392b') + '"' + (x(mk.i) > W - 160 ? ' text-anchor="end"' : '') + '>' + esc(mk.label) + '</text>';
+    });
+    // x labels
+    var labels = opts.labels || [];
+    var every = Math.max(1, Math.ceil(labels.length / (W > 800 ? 10 : 7)));
+    labels.forEach(function (l, i) {
+      var last = i === labels.length - 1;
+      if (i % every && !last) return;
+      if (last && i % every && i % every < every * 0.6) return; // too close to the previous label
+      g += '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12.5" fill="#8aa0ad">' + esc(l) + '</text>';
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart" role="img" aria-label="' + esc(opts.aria || 'Chart') + '">' + g + '</svg>';
+  }
+
+  // bars: [{label, value, color}]; opts: {h, money, compare:[values]}
+  function barChart(bars, opts) {
+    opts = opts || {};
+    var W = opts.w || 640, H = opts.h || 220, padL = 56, padB = 30, padT = 14;
+    var vals = bars.map(function (b) { return b.value; }).concat(opts.compare || []);
+    var max = Math.max.apply(null, vals) * 1.1 || 1;
+    var bw = (W - padL - 10) / bars.length;
+    var g = '';
+    for (var t = 0; t <= 4; t++) {
+      var v = max * t / 4, yy = padT + (H - padT - padB) * (1 - t / 4);
+      g += '<line x1="' + padL + '" x2="' + W + '" y1="' + yy + '" y2="' + yy + '" stroke="#e1eaf0"/><text x="' + (padL - 8) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="12.5" fill="#8aa0ad">' + (opts.money === false ? Math.round(v) + (opts.suffix || '') : 'RM' + (v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 0 : 1) + 'k' : Math.round(v))) + '</text>';
+    }
+    bars.forEach(function (b, i) {
+      var h = (H - padT - padB) * b.value / max, x0 = padL + i * bw + bw * 0.18, w = bw * (opts.compare ? 0.32 : 0.64);
+      g += '<rect x="' + x0 + '" y="' + (H - padB - h) + '" width="' + w + '" height="' + h + '" rx="5" fill="' + (b.color || '#3e6a85') + '"><title>' + esc(b.label) + ': ' + (opts.money === false ? b.value : rm(b.value)) + '</title></rect>';
+      if (opts.compare) {
+        var h2 = (H - padT - padB) * opts.compare[i] / max;
+        g += '<rect x="' + (x0 + w + 3) + '" y="' + (H - padB - h2) + '" width="' + w + '" height="' + h2 + '" rx="5" fill="#89cff0"/>';
+      }
+      g += '<text x="' + (padL + i * bw + bw / 2) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="12.5" fill="#557080">' + esc(b.label) + '</text>';
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart" role="img" aria-label="' + esc(opts.aria || 'Bar chart') + '">' + g + '</svg>';
+  }
+
+  function fmtD(s) {
+    var d = JSForecast.parse(s);
+    return d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
+  }
+  function fmtDW(s) {
+    var d = JSForecast.parse(s);
+    return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + fmtD(s);
+  }
+  function rm0(n) { return rm(n, { dp: 0 }); }
+
+  // ---------- layout ----------
+  function sidebar(page, m) {
+    var html = '<a class="logo" href="dashboard.html"><span class="logo-mark" aria-hidden="true"></span><span>Jom<span class="split">Split</span></span></a>' +
+      '<div class="side-biz"><b>' + esc(m.business) + '</b><span>' + (m.outlets || 2) + ' outlets' + (m.demo ? ' · demo' : '') + '</span></div>';
+    NAV.forEach(function (g) {
+      html += '<div class="side-group">' + esc(g.group) + (g.group === 'Financial Assistant' ? ' <span class="badge" style="font-size:.56rem;padding:1px 6px;letter-spacing:0">flagship</span>' : '') + '</div>';
+      g.items.forEach(function (it) {
+        html += '<a class="side-link' + (it[0] === page ? ' active' : '') + '" href="' + it[0] + '.html">' + it[2] + '<span>' + it[1] + '</span>' + (it[3] ? '<span class="pri">' + it[3] + '</span>' : '') + '</a>';
+      });
+    });
+    var trial = m.stage === 'subscribed'
+      ? '<a class="trial-pill ok" href="subscription.html"><b>Subscribed</b><span>' + (m.outlets || 2) + ' outlets · RM' + (99 * (m.outlets || 2)) + '/month (illustrative)</span></a>'
+      : '<a class="trial-pill" href="subscription.html"><b>Free trial · ' + trialLeft(m) + ' days left</b><span>Day ' + (m.trialDay || 1) + ' of ' + M.trial.length + '</span><span class="progress" style="margin-top:6px"><i style="width:' + Math.round((m.trialDay || 1) / M.trial.length * 100) + '%"></i></span></a>';
+    html += '<div class="side-foot">' + trial +
+      '<a class="side-link" href="../app.html" target="_blank" rel="noopener">' + svg('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>') + '<span>Open diner app ↗</span></a>' +
+      '<a class="side-link" href="#" data-m-logout>' + IC.logout + '<span>Log out</span></a></div>';
+    return html;
+  }
+
+  function outletPicker() {
+    var cur = currentOutlet();
+    return '<label class="outlet-pick"><span class="hint" style="margin:0">Outlet</span><select data-outlet>' +
+      Object.keys(M.outlets).map(function (id) { return '<option value="' + id + '"' + (id === cur ? ' selected' : '') + '>' + esc(M.outlets[id].name) + '</option>'; }).join('') +
+      '</select></label>';
+  }
+
+  var PAGE, KEY, ctx;
+  function renderMain() {
+    var main = document.getElementById('m-main');
+    if (!main) return;
+    var y = window.scrollY;
+    main.innerHTML = PAGE.html(ctx);
+    if (PAGE.bind) PAGE.bind(ctx);
+    window.scrollTo(0, y);
+  }
+
+  function boot() {
+    KEY = document.body.getAttribute('data-page');
+    var PAGES = window.MPAGES || {};
+    PAGE = PAGES[KEY];
+    var root = document.getElementById('m-root');
+    if (!PAGE || !root) return;
+    var m = auth.get();
+    if (PAGE.auth !== false && !m) { location.replace('login.html?next=' + encodeURIComponent(KEY)); return; }
+    ctx = { M: M, m: m, key: KEY, st: st, setSt: setSt, rerender: renderMain, outlet: currentOutlet(), auth: auth };
+    document.title = 'JomSplit – ' + PAGE.title;
+
+    if (PAGE.shell === false) { root.innerHTML = '<div id="m-main">' + PAGE.html(ctx) + '</div>'; if (PAGE.bind) PAGE.bind(ctx); return; }
+
+    root.innerHTML = '<div class="app-shell"><aside class="sidebar" id="m-side">' + sidebar(KEY, m) + '</aside>' +
+      '<div class="side-scrim" data-menu></div>' +
+      '<main class="app-main"><div class="app-head"><div class="row nowrap" style="align-items:flex-start">' +
+      '<button class="btn btn-outline btn-sm menu-toggle" data-menu aria-label="Open menu">' + IC.menu + '</button>' +
+      '<div><h1>' + esc(PAGE.title) + '</h1>' + (PAGE.sub ? '<div class="muted small">' + PAGE.sub + '</div>' : '') + '</div></div>' +
+      '<div class="row">' + (PAGE.outlet ? outletPicker() : '') + '<span class="badge sim">Simulated data</span></div></div>' +
+      '<div id="m-main"></div></main></div>';
+    renderMain();
+  }
+
+  // ---------- delegated events ----------
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-mtoast]');
+    if (t) { e.preventDefault(); JS.toast(t.getAttribute('data-mtoast')); return; }
+    if (e.target.closest('[data-m-logout]')) { e.preventDefault(); auth.logout(); return; }
+    if (e.target.closest('[data-menu]')) { document.getElementById('m-side').classList.toggle('open'); document.body.classList.toggle('menu-open'); }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.matches('[data-outlet]')) { store.set('moutlet', e.target.value); ctx.outlet = e.target.value; renderMain(); }
+  });
+
+  window.JSM = { IC: IC, auth: auth, st: st, setSt: setSt, readiness: readiness, readyBadge: readyBadge, lineChart: lineChart, barChart: barChart,
+    fmtD: fmtD, fmtDW: fmtDW, rm0: rm0, trialLeft: trialLeft, currentOutlet: currentOutlet, boot: boot, NAV: NAV };
+})();

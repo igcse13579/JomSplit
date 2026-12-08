@@ -1,0 +1,140 @@
+/* =========================================================
+   JomSplit prototype — fictional MERCHANT demo data
+   Dragon One Dining is fictional. All figures are invented and
+   illustrative, pending Member 4 validation.
+   ========================================================= */
+window.JS_MDATA = {
+  today: '2026-12-08',            // Tuesday
+  owner: { name: 'Alex Wong', role: 'Owner', email: 'owner@dragonone.example' },
+  trial: { day: 18, length: 30 },
+
+  outlets: {
+    ss15:    { id: 'ss15',    name: 'SS15 Subang', short: 'SS15',    opening: 21000, reserve: 15000, salesScale: 1.00, fixedScale: 1.00 },
+    bangsar: { id: 'bangsar', name: 'Bangsar',     short: 'Bangsar', opening: 21800, reserve: 11000, salesScale: 0.76, fixedScale: 0.74 }
+  },
+
+  // ---- forecast assumptions (illustrative) ----
+  forecast: {
+    // average daily sales by weekday, Sun..Sat (RM, incl. SST and service charge)
+    weekday: [8300, 5100, 5300, 5500, 6000, 8500, 9700],
+    season: [
+      { from: '2026-12-19', to: '2026-12-31', factor: 1.15, label: 'Christmas & year-end' },
+      { from: '2027-01-01', to: '2027-01-12', factor: 0.90, label: 'Post-holiday dip' },
+      { from: '2027-01-30', to: '2027-02-14', factor: 1.25, label: 'Chinese New Year' }
+    ],
+    mix: { cash: 0.22, card: 0.33, ewallet: 0.45 },       // payment mix
+    mdr: { card: 0.015, ewallet: 0.008 },                  // processing fees (MDR)
+    settlement: { card: 'T+2', ewallet: 'T+1' },
+    supplierPct: 0.34,      // food & beverage cost, paid every Monday for last week
+    variablePct: 0.14,      // daily variable costs (gas, part-timers, packaging, marketing, misc.)
+    staffCost: 2600,        // monthly cost of one extra full-time staff
+    fixed: [
+      { dom: 1,  label: 'Rent', amount: 16500 },
+      { dom: 15, label: 'Equipment loan instalment', amount: 2800 },
+      { dom: 18, label: 'Utilities', amount: 4600 },
+      { dom: 24, label: 'Payroll & statutory contributions', amount: 62000, payroll: true },
+      { date: '2026-12-23', label: 'Year-end staff bonus', amount: 9000 },
+      { date: '2027-01-31', label: 'SST remittance (Nov–Dec)', amount: 24100 }   // ~5.66% of Nov–Dec sales (6% SST on food + service charge)
+    ],
+    promo: { from: '2026-12-15', to: '2027-01-15', lift: 0.06, costPct: 0.025, setup: 1500, label: 'Year-end voucher promotion' },
+    ranges: {
+      optimistic:  { salesPct: 8,   costPct: -3 },
+      pessimistic: { salesPct: -12, costPct: 5 }
+    },
+    // past 4 weeks: forecast vs actual weekly sales (SS15), for WAPE
+    history: {
+      labels: ['10–16 Nov', '17–23 Nov', '24–30 Nov', '1–7 Dec'],
+      forecast: [46200, 45400, 47100, 48300],
+      actual:   [44830, 46910, 45020, 48850]   // last week = sum of the daily figures on the Labour page
+    }
+  },
+
+  // ---- today's numbers (SS15) ----
+  today_ss15: { sales: 6842.30, covers: 196, pendingSettlement: 9812.40, openBills: 3 },
+  week_sales: [
+    { d: 'Wed 2', v: 5480 }, { d: 'Thu 3', v: 6120 }, { d: 'Fri 4', v: 8730 }, { d: 'Sat 5', v: 9910 },
+    { d: 'Sun 6', v: 8240 }, { d: 'Mon 7', v: 5020 }, { d: 'Tue 8', v: 6842.30 }
+  ],
+
+  // ---- reconciliation: today's table bills at SS15 ----
+  tableBills: [
+    { table: 'Table 3',  bill: 'D1-SS15-T03-0405', total: 128.40, payers: 2, paid: 128.40, status: 'matched', note: '2 of 2 paid · matched' },
+    { table: 'Table 5',  bill: 'D1-SS15-T05-0407', total: 64.10,  payers: 1, paid: 128.20, status: 'duplicate', note: 'Paid twice · provider refund of RM64.10 pending' },
+    { table: 'Table 9',  bill: 'D1-SS15-T09-0409', total: 96.80,  payers: 3, paid: 96.80,  status: 'matched', note: '1 failed, then paid by another method' },
+    { table: 'Table 12', bill: 'D1-SS15-T12-0410', total: 114.60, payers: 3, paid: 76.40,  status: 'partial', note: '2 of 3 paid · RM38.20 outstanding' },
+    { table: 'Table 15', bill: 'D1-SS15-T15-0411', total: 87.20,  payers: 2, paid: 87.20,  status: 'refunded', note: 'RM18.00 item refunded by staff · matched' }
+  ],
+  settlements: [
+    { date: '5 Dec', channel: 'Card',              gross: 2911.40, mdrPct: 1.5, received: 2867.73 },
+    { date: '5 Dec', channel: 'E-wallet / QR',     gross: 4012.90, mdrPct: 0.8, received: 3980.80 },
+    { date: '6 Dec', channel: 'Card',              gross: 3270.50, mdrPct: 1.5, received: 3221.44 },
+    { date: '6 Dec', channel: 'E-wallet / QR',     gross: 3708.20, mdrPct: 0.8, received: 3654.07 },
+    { date: '7 Dec', channel: 'Card',              gross: 1698.60, mdrPct: 1.5, received: null, due: 'Expected 9 Dec' },
+    { date: '7 Dec', channel: 'E-wallet / QR',     gross: 2259.00, mdrPct: 0.8, received: null, due: 'Expected today' }
+  ],
+
+  // ---- daily closing report used by the OCR demo (SS15, 7 Dec) ----
+  closing: {
+    reportNo: 'Z-0341', date: '2026-12-07', outlet: 'SS15 Subang',
+    lines: [
+      { k: 'Gross sales',  v: 5208.60, conf: 98 },
+      { k: 'Discounts & vouchers', v: 188.60, conf: 95 },
+      { k: 'Net sales',    v: 5020.00, conf: 97 },
+      { k: 'Cash',         v: 1062.40, conf: 84, pos: 1104.40 },
+      { k: 'Card',         v: 1698.60, conf: 96, pos: 1698.60 },
+      { k: 'E-wallet / QR', v: 2259.00, conf: 93, pos: 2259.00 },
+      { k: 'Covers',       v: 151, conf: 90, count: true }
+    ]
+  },
+
+  // ---- budget vs actual (SS15 Subang) ----
+  budget: {
+    november: [
+      { cat: 'Food & beverage',         budget: 66000, actual: 68940 },
+      { cat: 'Staff & payroll',         budget: 62000, actual: 62000, due: 24 },
+      { cat: 'Part-timers, gas & consumables', budget: 26500, actual: 27410 },
+      { cat: 'Rent',                    budget: 16500, actual: 16500, due: 1 },
+      { cat: 'Utilities',               budget: 4300,  actual: 4980 },
+      { cat: 'Loan instalment',         budget: 2800,  actual: 2800, due: 15 },
+      { cat: 'Payment fees (MDR)',      budget: 2100,  actual: 1960 },
+      { cat: 'Marketing & vouchers',    budget: 2500,  actual: 3420 },
+      { cat: 'Repairs & misc.',         budget: 1800,  actual: 1240 }
+    ],
+    revenue: { november: { budget: 205000, actual: 201630 } }
+  },
+  // ---- outlets comparison (November) ----
+  outletStats: [
+    { id: 'ss15',    sales: 201630, covers: 5710, avgBill: 35.31, foodPct: 34.2, labourPct: 30.7, failedPay: 0.9, readiness: 'Complete' },
+    { id: 'bangsar', sales: 152240, covers: 4480, avgBill: 33.98, foodPct: 36.9, labourPct: 32.9, failedPay: 1.6, readiness: 'Incomplete' }
+  ],
+
+  // ---- rewards (restaurant-funded) ----
+  campaigns: [
+    { name: 'DRAGON10 · RM10 off (min. spend RM150)', issued: 420, redeemed: 138, cost: 1380, sales: 24860, incrementalPct: 35, margin: 65, status: 'Running' },
+    { name: 'Free Chinese tea for 4 (min. spend RM80)', issued: 300, redeemed: 96, cost: 576, sales: 9420, incrementalPct: 20, margin: 65, status: 'Running' }
+  ],
+  points: { earnRate: 'RM1 = 1 point', redeem: '100 points = RM5 off', outstanding: 18240, liabilityRM: 912 },
+
+  // ---- P3 ----
+  orders: [
+    { id: 'o1', table: 'Table 14', type: 'Ordered, not billed', detail: '2× Salted Egg Prawns sent to kitchen, only 1× on the bill', value: 48.00, sev: 'bad' },
+    { id: 'o2', table: 'Table 6',  type: 'Void after cooking',  detail: 'Steamed Tilapia voided 18 min after the kitchen marked it done', value: 42.00, sev: 'warn' },
+    { id: 'o3', table: 'Table 2',  type: 'Discount without approval', detail: '15% staff discount applied with no manager PIN', value: 21.60, sev: 'warn' },
+    { id: 'o4', table: 'Table 11', type: 'Price mismatch', detail: 'Kailan billed at RM14.00; menu price RM16.00', value: 2.00, sev: 'grey' }
+  ],
+  labour: [
+    { day: 'Mon', sales: 5020, hours: 96,  cost: 1730 },
+    { day: 'Tue', sales: 5350, hours: 92,  cost: 1650 },
+    { day: 'Wed', sales: 5480, hours: 92,  cost: 1650 },
+    { day: 'Thu', sales: 6120, hours: 96,  cost: 1720 },
+    { day: 'Fri', sales: 8730, hours: 118, cost: 2160 },
+    { day: 'Sat', sales: 9910, hours: 122, cost: 2290 },
+    { day: 'Sun', sales: 8240, hours: 116, cost: 2120 }
+  ],
+  feedback: [
+    { name: 'Mei Ling T.', rating: 5, date: '6 Dec', outlet: 'Bangsar', text: 'Splitting the bill took one minute. Salted egg prawns were excellent.', tags: ['Bill splitting', 'Food'] },
+    { name: 'Hafiz R.',    rating: 4, date: '6 Dec', outlet: 'SS15',    text: 'Good food. Waited a while for our second round of drinks.', tags: ['Service speed'] },
+    { name: 'Priya K.',    rating: 3, date: '5 Dec', outlet: 'SS15',    text: 'Tilapia was slightly overcooked. Staff fixed it quickly.', tags: ['Food', 'Staff'] },
+    { name: 'Daniel L.',   rating: 5, date: '4 Dec', outlet: 'Bangsar', text: 'The RM10 voucher was applied automatically. Will come back.', tags: ['Vouchers'] }
+  ]
+};
