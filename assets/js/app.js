@@ -70,7 +70,15 @@
 
   // ---- Fake auth (demo only — nothing is sent anywhere) ----
   var auth = {
-    user: function () { return store.get('user', null); },
+    user: function () {
+      var user = store.get('user', null);
+      if (user && user.role === 'diner' && user.name === 'Aiman' && user.email === 'aiman@example.com') {
+        user.name = 'G16Sep26';
+        user.email = 'G16Sep26@example.com';
+        store.set('user', user);
+      }
+      return user;
+    },
     login: function (user) { store.set('user', user); },
     logout: function () { store.remove('user'); location.href = ROOT + 'index.html'; }
   };
