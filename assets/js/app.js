@@ -92,6 +92,16 @@
   }
   function toggleSenior() { store.set('senior', !store.get('senior', false)); applySenior(); }
 
+  function applyDarkMode() {
+    var on = store.get('darkMode', false);
+    document.body.classList.toggle('dark-mode', !!on);
+    document.documentElement.style.colorScheme = on ? 'dark' : 'light';
+  }
+  function toggleDarkMode() {
+    store.set('darkMode', !store.get('darkMode', false));
+    applyDarkMode();
+  }
+
   function resetDemo() {
     if (!confirm('Reset all demo data in this browser (logins, splits, payments, uploads)?')) return;
     store.clearAll();
@@ -116,6 +126,7 @@
     if (EMBEDDED) document.body.classList.add('embedded');
     ribbon();
     applySenior();
+    applyDarkMode();
     els('[data-senior-toggle]').forEach(function (b) { b.addEventListener('click', toggleSenior); });
     els('[data-reset-demo]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); resetDemo(); }); });
     els('[data-logout]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); auth.logout(); }); });
@@ -127,6 +138,6 @@
   window.JS = {
     ROOT: ROOT, EMBEDDED: EMBEDDED, store: store, rm: rm, toSen: toSen, fromSen: fromSen,
     el: el, els: els, esc: esc, toast: toast, auth: auth,
-    toggleSenior: toggleSenior, resetDemo: resetDemo
+    toggleSenior: toggleSenior, toggleDarkMode: toggleDarkMode, resetDemo: resetDemo
   };
 })();

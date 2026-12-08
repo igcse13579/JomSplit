@@ -704,6 +704,61 @@
   // =========================================================
   // WALLET
   // =========================================================
+  function weeklyTrendChart(weeks) {
+    var chartWeeks = weeks.slice().reverse();
+    var width = 360, left = 50, right = 50, top = 20, bottom = 132;
+    var maxAmount = Math.max.apply(null, chartWeeks.map(function (w) { return w.amount; }).concat([1]));
+    var chartMax = maxAmount * 1.2;
+    var points = chartWeeks.map(function (w, i) {
+      var x = left + (width - left - right) * i / Math.max(chartWeeks.length - 1, 1);
+      var y = bottom - (w.amount / chartMax) * (bottom - top);
+      return { x: x, y: y, week: w };
+    });
+    var path = points.map(function (p, i) { return (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join(' ');
+    var grid = [top, (top + bottom) / 2, bottom].map(function (y) {
+      return '<line class="wallet-chart-grid" x1="' + left + '" y1="' + y + '" x2="' + (width - right) + '" y2="' + y + '"></line>';
+    }).join('');
+    var marks = points.map(function (p) {
+      var shortLabel = p.week.label;
+      return '<circle class="wallet-chart-point" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4"></circle>' +
+        '<text class="wallet-chart-value" x="' + p.x.toFixed(1) + '" y="' + Math.max(top - 3, p.y - 9).toFixed(1) + '" text-anchor="middle">' + rm(p.week.amount) + '</text>' +
+        '<text class="wallet-chart-label" x="' + p.x.toFixed(1) + '" y="153" text-anchor="middle">' + esc(shortLabel) + '</text>';
+    }).join('');
+    var summary = chartWeeks.map(function (w) { return w.label + ': ' + rm(w.amount); }).join(', ');
+    return '<svg class="wallet-trend-chart" viewBox="0 0 ' + width + ' 164" role="img" aria-label="Weekly personal dining trend. ' + esc(summary) + '">' +
+      grid + '<path class="wallet-chart-line" d="' + path + '"></path>' + marks + '</svg>';
+  }
+
+  function weeklyDetails(F, budget) {
+    var latest = F.weekly[0];
+    var previous = F.weekly[1];
+    var change = latest.amount - previous.amount;
+    var changePct = previous.amount ? Math.round(change / previous.amount * 1000) / 10 : null;
+    var budgetPct = budget ? Math.round(latest.amount / budget * 1000) / 10 : 0;
+    var average = F.weekly.reduce(function (sum, week) { return sum + week.amount; }, 0) / F.weekly.length;
+    var meals = F.recentMeals.filter(function (meal) { return meal.type === 'personal'; });
+    var visibleMealTotal = meals.reduce(function (sum, meal) { return sum + meal.amount; }, 0);
+    var changeLabel = change >= 0 ? 'up ' : 'down ';
+    var mealList = meals.map(function (meal) {
+      return '<div class="row between nowrap"><span class="small">' + esc(meal.place) + '</span><span class="small num">' + rm(meal.amount) + '</span></div>';
+    }).join('');
+
+    return '<div class="card mt-2 wallet-weekly-details" id="weekly-details" data-weekly-details>' +
+      '<h3>Weekly spend details</h3><p class="small muted">Completed weeks compared with your monthly dining budget of ' + rm(budget) + '.</p>' +
+      '<div class="grid grid-2 wallet-weekly-stats">' +
+      '<div class="card stat"><div class="label">Latest completed week</div><div class="value">' + rm(latest.amount) + '</div></div>' +
+      '<div class="card stat"><div class="label">Monthly budget used</div><div class="value">' + budgetPct + '%</div></div>' +
+      '<div class="card stat"><div class="label">Change vs prior week</div><div class="value">' + (change >= 0 ? '+' : '−') + Math.abs(changePct || 0) + '%</div><div class="small muted">' + changeLabel + rm(Math.abs(change)) + '</div></div>' +
+      '<div class="card stat"><div class="label">4-week average</div><div class="value">' + rm(average) + '</div></div></div>' +
+      '<h4 class="mt-2">Spend trend</h4>' + weeklyTrendChart(F.weekly) +
+      '<div class="alert info mt-1"><span class="alert-ico">ℹ️</span><div><b>What may explain the change?</b><br>' +
+      'Your latest completed week was ' + changeLabel + rm(Math.abs(change)) + ' (' + Math.abs(changePct || 0) + '%) compared with ' + esc(previous.label) + '. The recent meal history lists ' +
+      meals.length + ' personal meals totaling <b>' + rm(visibleMealTotal) + '</b>' +
+      (meals.length ? ' at ' + meals.map(function (meal) { return esc(meal.place); }).join(', ') : '') +
+      '. Older weekly totals are aggregated, so this demo cannot reliably attribute the rest of the difference to specific meals or causes.</div></div>' +
+      '<div class="small muted mt-1"><b>Visible meal entries</b>' + mealList + '</div></div>';
+  }
+
   S.wallet = function (arg, user) {
     var tab = arg || 'overview';
     var head = '<h1 class="page-title">Wallet</h1><div class="seg mb-2">' +
@@ -733,7 +788,9 @@
         '<div class="section-title"><h3>Weekly personal dining</h3></div><div class="card flat">' +
         weeks.map(function (w) {
           return '<div class="row nowrap mb-1"><span class="small" style="width:70px">' + w.label + '</span><div class="grow progress" style="height:12px"><i style="width:' + Math.round(w.amount / maxW * 100) + '%"></i></div><span class="small num" style="width:70px;text-align:right">' + rm(w.amount) + '</span></div>';
-        }).join('') + '</div>';
+        }).join('') + '</div>' +
+        '<button class="btn btn-outline btn-block mt-1" type="button" data-weekly-details-toggle aria-expanded="false" aria-controls="weekly-details">More details</button>' +
+        '<div class="hidden" data-weekly-details-placeholder>' + weeklyDetails(F, budget) + '</div>';
     } else if (tab === 'claims') {
       var claim = store.get('claim', null);
       body = '<p class="small muted">Business meals sent to your employer through a secure link. Your employer decides and reimburses.</p>' +
@@ -756,6 +813,15 @@
   };
 
   B.wallet = function () {
+    var detailsToggle = $('[data-weekly-details-toggle]');
+    if (detailsToggle) detailsToggle.addEventListener('click', function () {
+      var details = $('[data-weekly-details-placeholder]');
+      var expanded = detailsToggle.getAttribute('aria-expanded') === 'true';
+      details.classList.toggle('hidden', expanded);
+      detailsToggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+      detailsToggle.textContent = expanded ? 'More details' : 'Hide details';
+    });
+
     var eb = $('[data-edit-budget]');
     if (eb) eb.addEventListener('click', function () {
       J.sheet('<h3>Monthly dining budget</h3><p class="small muted">Personal meals only. Business meals are tracked separately.</p>' +

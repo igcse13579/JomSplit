@@ -241,6 +241,7 @@
   SCREENS.me = function (arg, user) {
     var guest = user.role === 'guest';
     var senior = JS.store.get('senior', false);
+    var darkMode = JS.store.get('darkMode', false);
     function row(icon, title, sub, attrs, right) {
       return '<button class="list-row" ' + (attrs || '') + '><span class="icon">' + icon + '</span><span class="grow"><span class="title" style="display:block">' + title + '</span>' +
         (sub ? '<span class="sub">' + sub + '</span>' : '') + '</span>' + (right === undefined ? I.chevron : right) + '</button>';
@@ -253,6 +254,8 @@
       (guest ? '<a class="btn btn-primary btn-sm" href="#register">Sign up</a>' : '<span class="badge ok">Free</span>') + '</div>' +
 
       '<div class="group-title">Accessibility</div><div class="list">' +
+      '<label class="list-row"><span class="icon">' + I.info + '</span><span class="grow"><span class="title" style="display:block">Dark mode</span><span class="sub">Use a darker app appearance</span></span>' +
+      '<span class="switch"><input type="checkbox" data-act="dark-mode" ' + (darkMode ? 'checked' : '') + '><span></span></span></label>' +
       '<label class="list-row"><span class="icon">' + I.text + '</span><span class="grow"><span class="title" style="display:block">Senior-friendly mode</span><span class="sub">Larger text and buttons</span></span>' +
       '<span class="switch"><input type="checkbox" data-act="senior" ' + (senior ? 'checked' : '') + '><span></span></span></label>' +
       row(I.staff, 'Ask staff for help', 'Notify restaurant staff at your table', 'data-toast="Staff at Table 8 have been notified (simulated)"') +
@@ -317,6 +320,7 @@
         if (b.tagName !== 'INPUT') e.preventDefault();
         if (act === 'guest') { JS.auth.login({ role: 'guest', name: 'Guest' }); go('scan'); }
         else if (act === 'demo-login') { JS.auth.login({ role: 'diner', name: 'G16Sep26', email: 'G16Sep26@example.com' }); JS.toast('Logged in as demo diner'); go('home'); }
+        else if (act === 'dark-mode') { JS.toggleDarkMode(); JS.toast(JS.store.get('darkMode') ? 'Dark mode on' : 'Dark mode off'); }
         else if (act === 'senior') { JS.toggleSenior(); JS.toast(JS.store.get('senior') ? 'Senior-friendly mode on' : 'Senior-friendly mode off'); }
         else if (act === 'logout') { JS.store.remove('user'); go('welcome'); }
         else if (act === 'money-info') {
