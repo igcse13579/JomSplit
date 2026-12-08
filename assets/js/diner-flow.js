@@ -683,7 +683,7 @@
       var user = JS.auth.user() || {};
       store.set('claim', {
         id: 'CLM-1208-01', billNo: b.billNo, place: billTitle(key), purpose: f.purpose.value || 'Business meal',
-        amount: r.per.you.total / 100, employer: D.employer.name, employee: user.name || 'Aiman',
+        amount: r.per.you.total / 100, employer: D.employer.name, employee: user.name || 'G16Sep26',
         payRef: st.payments.you.ref, payMethod: st.payments.you.method, mode: st.mode,
         items: r.items.filter(function (it) { return st.mode !== 'item' || (r.itemShares[it.id] && r.itemShares[it.id].you > 0); })
           .map(function (it) { return { name: it.name, part: st.mode === 'item' ? r.itemShares[it.id].you / 100 : null }; }),

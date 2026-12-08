@@ -160,9 +160,9 @@
         '<label class="field"><span>Password</span><input type="password" name="pw" placeholder="••••••••" autocomplete="off"></label>' +
         '<button class="btn btn-primary btn-lg btn-block" type="submit">Log in</button>' +
         '</form>' +
-        '<button class="btn btn-outline btn-block mt-1" data-act="demo-login">Use demo diner (Aiman)</button>'
+        '<button class="btn btn-outline btn-block mt-1" data-act="demo-login">Use demo diner (G16Sep26)</button>'
       : '<form data-form="register" novalidate>' +
-        '<label class="field"><span>Full name</span><input type="text" name="name" placeholder="e.g. Aiman Hakim" autocomplete="off"></label>' +
+        '<label class="field"><span>Full name</span><input type="text" name="name" placeholder="e.g. G16Sep26" autocomplete="off"></label>' +
         '<label class="field"><span>Email</span><input type="email" name="email" placeholder="you@example.com" autocomplete="off"></label>' +
         '<label class="field"><span>Mobile (optional)</span><input type="tel" name="phone" placeholder="01x-xxx xxxx" autocomplete="off"></label>' +
         '<label class="check"><input type="checkbox" name="agree"> <span>I agree to the Terms and Privacy Notice (PDPA 2010). <span class="hint">Demo only.</span></span></label>' +
@@ -190,7 +190,7 @@
     var business = F.businessThisMonth + JS.store.get('tonightBusiness', 0);
     var pct = Math.min(100, Math.round(spent / budget * 100));
     var left = budget - spent;
-    var name = guest ? 'Guest' : (user.name || 'Aiman');
+    var name = guest ? 'Guest' : (user.name || 'G16Sep26');
     var meals = JS.store.get('tonightMeals', []).concat(F.recentMeals).slice(0, 5).map(function (m) {
       return '<div class="list-row"><div class="icon">' + I.store + '</div><div class="grow"><div class="title">' + esc(m.place) + '</div>' +
         '<div class="sub">' + fmtDate(m.date) + ' · ' + esc(m.split) + '</div></div>' +
@@ -249,7 +249,7 @@
       '<h1 class="page-title">Me</h1>' +
       '<div class="card row nowrap mt-1"><span class="av lg">' + esc(initials(guest ? 'Guest' : user.name)) + '</span><div class="grow">' +
       '<div style="font-weight:600">' + esc(guest ? 'Guest diner' : user.name) + '</div>' +
-      '<div class="small muted">' + esc(guest ? 'No account, QR access only' : (user.email || 'aiman@example.com')) + '</div></div>' +
+      '<div class="small muted">' + esc(guest ? 'No account, QR access only' : (user.email || 'G16Sep26@example.com')) + '</div></div>' +
       (guest ? '<a class="btn btn-primary btn-sm" href="#register">Sign up</a>' : '<span class="badge ok">Free</span>') + '</div>' +
 
       '<div class="group-title">Accessibility</div><div class="list">' +
@@ -316,7 +316,7 @@
       b.addEventListener(evt, function (e) {
         if (b.tagName !== 'INPUT') e.preventDefault();
         if (act === 'guest') { JS.auth.login({ role: 'guest', name: 'Guest' }); go('scan'); }
-        else if (act === 'demo-login') { JS.auth.login({ role: 'diner', name: 'Aiman', email: 'aiman@example.com' }); JS.toast('Logged in as demo diner'); go('home'); }
+        else if (act === 'demo-login') { JS.auth.login({ role: 'diner', name: 'G16Sep26', email: 'G16Sep26@example.com' }); JS.toast('Logged in as demo diner'); go('home'); }
         else if (act === 'senior') { JS.toggleSenior(); JS.toast(JS.store.get('senior') ? 'Senior-friendly mode on' : 'Senior-friendly mode off'); }
         else if (act === 'logout') { JS.store.remove('user'); go('welcome'); }
         else if (act === 'money-info') {

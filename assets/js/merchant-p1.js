@@ -186,7 +186,7 @@
   function tableEightRow() {
     var s = store.get('bill:pos', null), T = D.tableBill;
     var total = 200.55, paid = 0, statuses = [];
-    var names = { you: 'Aiman', meiling: 'Mei Ling', jason: 'Jason', arjun: 'Arjun' };
+    var names = { you: 'G16Sep26', meiling: 'Mei Ling', jason: 'Jason', arjun: 'Arjun' };
     var per = { you: 42.61, meiling: 51.24, jason: 49.77, arjun: 56.93 };
     var pays = s && s.payments && Object.keys(s.payments).length ? s.payments : { meiling: { status: 'paid' }, arjun: { status: 'failed' } };
     var dup = false, failed = [];

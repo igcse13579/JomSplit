@@ -31,7 +31,7 @@ window.JS_DATA = {
 
   // The demo diner and their friends at Table 8 (SS15 Subang)
   diners: [
-    { id: 'you',    name: 'Aiman',    short: 'You',      initials: 'AI', cls: '' ,  isYou: true },
+    { id: 'you',    name: 'G16Sep26', short: 'You',      initials: 'G1', cls: '' ,  isYou: true },
     { id: 'meiling', name: 'Mei Ling', short: 'Mei Ling', initials: 'ML', cls: 'b' },
     { id: 'jason',  name: 'Jason',    short: 'Jason',    initials: 'JS', cls: 'c' },
     { id: 'arjun',  name: 'Arjun',    short: 'Arjun',    initials: 'AR', cls: 'd' }
