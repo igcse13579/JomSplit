@@ -20,7 +20,7 @@
       var done = c.st().orders || {};
       var open = M.orders.filter(function (o) { return !done[o.id]; });
       var leak = open.reduce(function (a, o) { return a + o.value; }, 0);
-      return '<div class="kpi-grid mb-2"><div class="card stat"><div class="label">Tickets checked today</div><div class="value">212</div><div class="delta muted">kitchen tickets vs POS bills</div></div>' +
+      return '<div class="kpi-grid mb-2"><div class="card stat"><div class="label">Tickets checked today</div><div class="value">212</div><div class="delta muted">sample tickets vs billed sales</div></div>' +
         '<div class="card stat"><div class="label">Open alerts</div><div class="value" style="color:' + (open.length ? 'var(--bad)' : 'var(--ok)') + '">' + open.length + '</div><div class="delta muted">of ' + M.orders.length + ' today</div></div>' +
         '<div class="card stat"><div class="label">Possible revenue leak</div><div class="value">' + rm(leak) + '</div><div class="delta muted">open alerts only</div></div>' +
         '<div class="card stat"><div class="label">Last 30 days</div><div class="value">' + rm(1846.20) + '</div><div class="delta muted">found and fixed (est.)</div></div></div>' +
@@ -32,7 +32,7 @@
             '<div class="right" style="text-align:right"><div class="amt">' + rm(o.value) + '</div>' +
             (d ? '' : '<div class="row mt-1" style="justify-content:flex-end"><button class="btn btn-sm btn-outline" data-order="' + o.id + '" data-res="Added to bill">Add to bill</button><button class="btn btn-sm btn-ghost" data-order="' + o.id + '" data-res="Reviewed, no action">Dismiss</button></div>') + '</div></div>';
         }).join('') + '</div>' +
-        '<p class="hint mt-1">In a live version, the kitchen display or ticket printer data comes from the restaurant’s POS with its permission. Alerts are for the manager; they are not shared with staff payroll.</p>' + ILLUS;
+        '<p class="hint mt-1">Ticket data is simulated. A live upload or connector needs separate scoping and is not included in the launch cost case. Alerts are for the manager, not staff payroll.</p>' + ILLUS;
     },
     bind: function (c) {
       $$('[data-order]').forEach(function (b) {
@@ -49,7 +49,7 @@
   // LABOUR COST
   // =========================================================
   P.labour = {
-    title: 'Labour cost', sub: 'Labour cost (wages only) against sales, by day · SS15 · last 7 days',
+    title: 'Labour cost', sub: 'Wages-only labour cost against sales · SS15 · 30 Nov–6 Dec 2026',
     html: function () {
       var L = M.labour, ts = 0, tc = 0, th = 0;
       L.forEach(function (d) { ts += d.sales; tc += d.cost; th += d.hours; });
@@ -59,14 +59,14 @@
         '<div class="card stat"><div class="label">Sales per labour hour</div><div class="value">' + rm(ts / th) + '</div><div class="delta muted">higher is better</div></div>' +
         '<div class="card stat"><div class="label">Overtime alerts</div><div class="value" style="color:var(--warn)">3</div><div class="delta muted">staff above 45 hours this week</div></div></div>' +
         '<div class="split-2"><div class="card"><h3>Labour cost % by day</h3>' +
-        JSM.barChart(L.map(function (d) { var p = d.cost / d.sales * 100; return { label: d.day, value: Math.round(p * 10) / 10, color: p > TARGET ? '#c0392b' : '#3e6a85' }; }), { money: false, suffix: '%', h: 220, aria: 'Labour cost percent by day' }) +
+        JSM.barChart(L.map(function (d) { var p = d.cost / d.sales * 100; return { label: d.day, date: d.date, value: Math.round(p * 10) / 10, color: p > TARGET ? '#c0392b' : '#3e6a85' }; }), { money: false, suffix: '%', seriesName: 'Labour cost', h: 220, aria: 'Labour cost percent by day' }) +
         '<div class="legend"><span><i style="background:#3e6a85"></i>At or under ' + TARGET + '%</span><span><i style="background:#c0392b"></i>Over ' + TARGET + '%</span></div></div>' +
         '<div class="ai-box"><div class="row between"><b>' + JSM.IC.spark.replace('width="18"', 'width="16"') + ' Suggestion</b><span class="badge sim">simulated</span></div>' +
         '<p class="small mt-1">Monday to Wednesday lunch runs above ' + TARGET + '% labour cost while Saturday dinner is stretched.</p><ul><li>Move one server shift from Monday lunch to Saturday dinner.</li><li>Use part-timers for the Chinese New Year weeks instead of overtime.</li><li>Re-check after 2 weeks: target sales per labour hour above RM70.</li></ul>' +
         '<p class="hint" style="margin:6px 0 0">Decision support only. Follow employment law on hours and overtime.</p></div></div>' +
-        '<div class="card mt-2" style="padding:0"><table class="table"><thead><tr><th>Day</th><th class="num">Sales</th><th class="num">Staff hours</th><th class="num">Labour cost</th><th class="num">Labour %</th><th class="num">Sales / labour hour</th></tr></thead><tbody>' +
+        '<div class="card mt-2" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>Day</th><th class="num">Sales</th><th class="num">Staff hours</th><th class="num">Labour cost</th><th class="num">Labour %</th><th class="num">Sales / labour hour</th></tr></thead><tbody>' +
         L.map(function (d) { var p = d.cost / d.sales * 100; return '<tr><td>' + d.day + '</td><td class="num">' + JSM.rm0(d.sales) + '</td><td class="num">' + d.hours + '</td><td class="num">' + JSM.rm0(d.cost) + '</td><td class="num ' + (p > TARGET ? 'bad-t' : '') + '"><b>' + p.toFixed(1) + '%</b></td><td class="num">' + rm(d.sales / d.hours) + '</td></tr>'; }).join('') +
-        '<tr class="total"><td>Week</td><td class="num">' + JSM.rm0(ts) + '</td><td class="num">' + th + '</td><td class="num">' + JSM.rm0(tc) + '</td><td class="num">' + (tc / ts * 100).toFixed(1) + '%</td><td class="num">' + rm(ts / th) + '</td></tr></tbody></table></div>' +
+        '<tr class="total"><td>Week</td><td class="num">' + JSM.rm0(ts) + '</td><td class="num">' + th + '</td><td class="num">' + JSM.rm0(tc) + '</td><td class="num">' + (tc / ts * 100).toFixed(1) + '%</td><td class="num">' + rm(ts / th) + '</td></tr></tbody></table></div></div>' +
         '<p class="hint mt-1">Labour cost here is <b>wages only, before EPF, SOCSO and EIS</b>. The Outlets page uses full monthly payroll including these contributions, so its labour cost % is higher.</p>' + ILLUS;
     }
   };

@@ -136,7 +136,7 @@
         '<b>Take a photo or upload a receipt</b><div class="small muted">JPG or PNG · stays on your device</div>' +
         '<input id="ocr-file" type="file" accept="image/*" capture="environment" class="hidden"></label>' +
         '<button class="btn btn-outline btn-block mt-2" data-ocr-sample>Use the sample receipt</button>' +
-        '<p class="fine">For restaurants without a compatible POS. Text recognition (OCR) is <b>simulated</b> in this prototype: it always returns the sample receipt’s items.</p>';
+        '<p class="fine">The MVP path supports manual receipt OCR and standalone table billing; direct POS integration is outside the launch cost case. OCR is <b>simulated</b> here and always returns the sample receipt’s items.</p>';
     } else {
       var rows = D.ocrBill.items.map(function (it) {
         var edited = (ocr.edits || {})[it.id] || {};
@@ -169,7 +169,7 @@
         var b = D.tableBill;
         J.sheet('<div class="row nowrap mb-2"><div class="icon ok">' + I.store + '</div><div><b>' + esc(b.restaurantName) + '</b><div class="small muted">' + esc(b.outletName) + ' · ' + esc(b.table) + ' · Bill ' + esc(b.billNo) + '</div></div></div>' +
           '<div class="row mb-2">' + b.diners.map(function (id) { return av(id); }).join('') + '<span class="small muted">Mei Ling, Jason and Arjun have joined</span></div>' +
-          '<div class="alert info mb-2"><span class="alert-ico">🧾</span><div>' + b.items.length + ' items came from the restaurant’s POS (simulated). You can pay the whole bill or split it with the group.</div></div>' +
+          '<div class="alert info mb-2"><span class="alert-ico">🧾</span><div>' + b.items.length + ' items are in this sample JomSplit table bill (simulated; no live POS link). You can pay the whole bill or split it with the group.</div></div>' +
           '<button class="btn btn-primary btn-lg btn-block" data-sheet-go="split">Split with the group</button>' +
           '<button class="btn btn-outline btn-block mt-1" data-sheet-go="full">I’ll pay the full bill</button>');
         JS.els('[data-sheet-go]').forEach(function (btn) {
@@ -311,7 +311,7 @@
     var my = r.per.you.total;
 
     var head = '<div class="card flat row nowrap" style="padding:14px"><div class="icon">' + (key === 'ocr' ? I.receipt : I.store) + '</div><div class="grow">' +
-      '<b>' + esc(b.restaurantName) + '</b><div class="small muted">' + (key === 'ocr' ? 'Paper receipt · OCR (simulated)' : esc(b.outletName) + ' · ' + esc(b.table) + ' · from POS (simulated)') + '</div></div></div>' +
+      '<b>' + esc(b.restaurantName) + '</b><div class="small muted">' + (key === 'ocr' ? 'Paper receipt · OCR (simulated)' : esc(b.outletName) + ' · ' + esc(b.table) + ' · sample JomSplit bill') + '</div></div></div>' +
       '<div class="row mt-2 mb-2">' + st.diners.map(function (id) { return av(id); }).join('') + '<span class="small muted">' + st.diners.length + ' people at this bill</span></div>';
 
     var dup = r.duplicates.map(function (it) {
@@ -724,9 +724,85 @@
         '<text class="wallet-chart-value" x="' + p.x.toFixed(1) + '" y="' + Math.max(top - 3, p.y - 9).toFixed(1) + '" text-anchor="middle">' + rm(p.week.amount) + '</text>' +
         '<text class="wallet-chart-label" x="' + p.x.toFixed(1) + '" y="153" text-anchor="middle">' + esc(shortLabel) + '</text>';
     }).join('');
-    var summary = chartWeeks.map(function (w) { return w.label + ': ' + rm(w.amount); }).join(', ');
+    var values = chartWeeks.map(function (w) { return w.amount; });
+    var ranges = chartWeeks.map(function (w) { return w.dateRange || w.label; });
+    var summary = chartWeeks.map(function (w) { return (w.dateRange || w.label) + ': ' + rm(w.amount); }).join(', ');
+    var interaction = '<line class="wallet-chart-crosshair" x1="' + left + '" x2="' + left + '" y1="' + top + '" y2="' + bottom + '" visibility="hidden"></line>' +
+      '<circle class="wallet-chart-hover-point" cx="' + left + '" cy="' + top + '" r="5" visibility="hidden"></circle>' +
+      '<g class="wallet-chart-tooltip" pointer-events="none" visibility="hidden"><rect width="150" height="42" rx="7"></rect>' +
+      '<text class="wallet-chart-tooltip-date" x="9" y="17"></text><text class="wallet-chart-tooltip-value" x="9" y="34"></text></g>' +
+      '<rect class="wallet-chart-hit-area" x="' + left + '" y="' + top + '" width="' + (width - left - right) + '" height="' + (bottom - top) +
+      '" tabindex="0" role="slider" aria-label="Explore weekly personal dining values with arrow keys" aria-valuemin="0" aria-valuemax="' + (chartWeeks.length - 1) + '" aria-valuenow="0" aria-valuetext="Use arrow keys to inspect weekly spending"' +
+      '" data-left="' + left + '" data-right="' + (width - right) + '" data-top="' + top + '" data-bottom="' + bottom + '" data-max="' + chartMax +
+      '" data-values="' + esc(JSON.stringify(values)) + '" data-ranges="' + esc(JSON.stringify(ranges)) + '"></rect>';
     return '<svg class="wallet-trend-chart" viewBox="0 0 ' + width + ' 164" role="img" aria-label="Weekly personal dining trend. ' + esc(summary) + '">' +
-      grid + '<path class="wallet-chart-line" d="' + path + '"></path>' + marks + '</svg>';
+      grid + '<path class="wallet-chart-line" d="' + path + '"></path>' + marks + interaction + '</svg>';
+  }
+
+  function bindWeeklyTrendChart() {
+    var chart = $('.wallet-trend-chart'), hit = chart && chart.querySelector('.wallet-chart-hit-area');
+    if (!hit || hit.getAttribute('data-bound')) return;
+    hit.setAttribute('data-bound', 'true');
+    var viewWidth = chart.viewBox.baseVal.width;
+    var values = JSON.parse(hit.getAttribute('data-values'));
+    var ranges = JSON.parse(hit.getAttribute('data-ranges'));
+    var left = +hit.getAttribute('data-left'), right = +hit.getAttribute('data-right');
+    var top = +hit.getAttribute('data-top'), bottom = +hit.getAttribute('data-bottom');
+    var max = +hit.getAttribute('data-max');
+    var crosshair = chart.querySelector('.wallet-chart-crosshair');
+    var point = chart.querySelector('.wallet-chart-hover-point');
+    var tooltip = chart.querySelector('.wallet-chart-tooltip');
+    var active = 0;
+
+    function show(index) {
+      active = Math.max(0, Math.min(values.length - 1, index));
+      var x = left + (right - left) * (values.length === 1 ? 0.5 : active / (values.length - 1));
+      var y = bottom - (values[active] / max) * (bottom - top);
+      crosshair.setAttribute('x1', x);
+      crosshair.setAttribute('x2', x);
+      crosshair.setAttribute('visibility', 'visible');
+      point.setAttribute('cx', x);
+      point.setAttribute('cy', y);
+      point.setAttribute('visibility', 'visible');
+      tooltip.querySelector('.wallet-chart-tooltip-date').textContent = ranges[active];
+      tooltip.querySelector('.wallet-chart-tooltip-value').textContent = 'Personal dining · ' + rm(values[active]);
+      var tx = x + 8;
+      if (tx + 150 > viewWidth - 4) tx = x - 158;
+      tooltip.setAttribute('transform', 'translate(' + Math.max(4, tx) + ',' + (top + 4) + ')');
+      tooltip.setAttribute('visibility', 'visible');
+      hit.setAttribute('aria-valuenow', String(active));
+      hit.setAttribute('aria-valuetext', ranges[active] + '; personal dining ' + rm(values[active]));
+    }
+
+    function move(event) {
+      var screenPoint = chart.createSVGPoint();
+      screenPoint.x = event.clientX;
+      screenPoint.y = event.clientY;
+      var matrix = chart.getScreenCTM();
+      if (!matrix) return;
+      var local = screenPoint.matrixTransform(matrix.inverse());
+      show(Math.round((local.x - left) / (right - left) * (values.length - 1)));
+    }
+
+    function hide(event) {
+      if (event && event.pointerType === 'touch') return;
+      crosshair.setAttribute('visibility', 'hidden');
+      point.setAttribute('visibility', 'hidden');
+      tooltip.setAttribute('visibility', 'hidden');
+    }
+
+    hit.addEventListener('pointermove', move);
+    hit.addEventListener('pointerdown', function (event) { if (event.pointerType === 'touch') move(event); });
+    hit.addEventListener('pointerleave', hide);
+    hit.addEventListener('pointercancel', function () { hide(); });
+    hit.addEventListener('focus', function () { show(active); });
+    hit.addEventListener('blur', hide);
+    hit.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft' || event.key === 'Home' || event.key === 'End') {
+        event.preventDefault();
+        show(event.key === 'Home' ? 0 : event.key === 'End' ? values.length - 1 : active + (event.key === 'ArrowRight' ? 1 : -1));
+      }
+    });
   }
 
   function weeklyDetails(F, budget) {
@@ -776,7 +852,7 @@
       var spent = F.spentBeforeTonight + tonightP, business = F.businessThisMonth + tonightB;
       var pct = Math.round(spent / budget * 100);
       var savings = F.voucherSavings + store.get('tonightVoucher', 0);
-      var weeks = [{ label: '8–14 Dec', amount: tonightP }].concat(F.weekly);
+      var weeks = [{ label: '8–14 Dec', dateRange: '8–14 Dec 2026', amount: tonightP }].concat(F.weekly);
       var maxW = Math.max.apply(null, weeks.map(function (w) { return w.amount; }).concat([1]));
       body = '<div class="hero-card"><div class="row between nowrap"><span class="label">Personal dining · ' + esc(F.monthLabel) + '</span><button class="btn btn-light btn-sm" data-edit-budget>Edit budget</button></div>' +
         '<div class="big num mt-1">' + rm(spent) + '</div><div class="sub mb-1">of ' + rm(budget) + ' · ' + pct + '% used</div>' +
@@ -787,7 +863,9 @@
         '<div class="card soft mt-1 row nowrap" style="padding:12px 14px"><div class="icon ok">' + I.gift + '</div><div class="grow small">You saved <b>' + rm(savings) + '</b> with restaurant vouchers this month.</div></div>' +
         '<div class="section-title"><h3>Weekly personal dining</h3></div><div class="card flat">' +
         weeks.map(function (w) {
-          return '<div class="row nowrap mb-1"><span class="small" style="width:70px">' + w.label + '</span><div class="grow progress" style="height:12px"><i style="width:' + Math.round(w.amount / maxW * 100) + '%"></i></div><span class="small num" style="width:70px;text-align:right">' + rm(w.amount) + '</span></div>';
+          return '<button class="wallet-week-bar row nowrap mb-1" type="button" data-week-bar aria-expanded="false" aria-label="' + esc(w.dateRange || w.label) + ' · personal dining ' + esc(rm(w.amount)) + '">' +
+            '<span class="small" style="width:70px">' + esc(w.label) + '</span><span class="grow progress" style="height:12px"><i style="width:' + Math.round(w.amount / maxW * 100) + '%"></i></span>' +
+            '<span class="small num" style="width:70px;text-align:right">' + rm(w.amount) + '</span><span class="wallet-week-tooltip" role="tooltip">' + esc(w.dateRange || w.label) + ' · ' + rm(w.amount) + '</span></button>';
         }).join('') + '</div>' +
         '<button class="btn btn-outline btn-block mt-1" type="button" data-weekly-details-toggle aria-expanded="false" aria-controls="weekly-details">More details</button>' +
         '<div class="hidden" data-weekly-details-placeholder>' + weeklyDetails(F, budget) + '</div>';
@@ -813,6 +891,20 @@
   };
 
   B.wallet = function () {
+    $$('[data-week-bar]').forEach(function (bar) {
+      bar.addEventListener('click', function () {
+        var expanded = bar.getAttribute('aria-expanded') === 'true';
+        $$('[data-week-bar]').forEach(function (other) {
+          other.classList.remove('is-active');
+          other.setAttribute('aria-expanded', 'false');
+        });
+        if (!expanded) {
+          bar.classList.add('is-active');
+          bar.setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+    bindWeeklyTrendChart();
     var detailsToggle = $('[data-weekly-details-toggle]');
     if (detailsToggle) detailsToggle.addEventListener('click', function () {
       var details = $('[data-weekly-details-placeholder]');

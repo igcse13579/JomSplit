@@ -37,9 +37,9 @@ window.JS_DATA = {
     { id: 'arjun',  name: 'Arjun',    short: 'Arjun',    initials: 'AR', cls: 'd' }
   ],
 
-  // Table 8 bill as received from the (simulated) POS.
+  // Sample Table 8 bill for the standalone JomSplit QR flow.
   // "share" = default portions per diner (0 = didn't have it).
-  // The second Iced Lemon Tea is a deliberate POS duplicate for the demo.
+  // The second Iced Lemon Tea is a deliberate duplicate for the demo.
   tableBill: {
     billNo: 'D1-SS15-T08-0412',
     outlet: 'ss15',
@@ -105,7 +105,12 @@ window.JS_DATA = {
       { restaurant: 'Dragon One Dining', title: 'RM10 off, min. spend RM150', note: 'Applied automatically at Table 8', fundedBy: 'restaurant' },
       { restaurant: 'Dragon One Dining', title: 'Free Chinese tea for 4', note: 'Next visit · min. spend RM80', fundedBy: 'restaurant' }
     ],
-    weekly: [ { label: '1–7 Dec', amount: 238.60 }, { label: '24–30 Nov', amount: 61.20 }, { label: '17–23 Nov', amount: 74.50 }, { label: '10–16 Nov', amount: 52.80 } ],
+    weekly: [
+      { label: '1–7 Dec', dateRange: '1–7 Dec 2026', amount: 238.60 },
+      { label: '24–30 Nov', dateRange: '24–30 Nov 2026', amount: 61.20 },
+      { label: '17–23 Nov', dateRange: '17–23 Nov 2026', amount: 74.50 },
+      { label: '10–16 Nov', dateRange: '10–16 Nov 2026', amount: 52.80 }
+    ],
     voucherSavings: 18.00,
     claims: [
       { id: 'CLM-1203-01', date: '2026-12-03', place: 'Dragon One Dining · SS15', amount: 126.30, purpose: 'Client lunch (6 pax)', status: 'reimbursed' }

@@ -51,16 +51,20 @@
       sales[i] = s;
     }
 
-    var out = [], ev = [];
+    var out = [], ev = [], afterHorizon = [];
     for (i = 0; i < N; i++) { out[i] = 0; ev[i] = []; }
     function pay(day, amt, label) {
-      if (day < 0 || day >= N) return;
+      if (day < 0) return;
+      if (day >= N) {
+        afterHorizon.push({ date: iso(addDays(start, day)), amount: amt, label: label });
+        return;
+      }
       out[day] += amt;
       ev[day].push({ label: label, amount: amt });
     }
 
-    // supplier payments: every Monday, for the previous 7 days' food cost (can be delayed)
-    for (i = -14; i < N; i++) {
+    // Include the next due supplier bill so the horizon-end liability is visible.
+    for (i = -14; i <= N; i++) {
       if (addDays(start, i).getDay() !== 1) continue;
       var wk = 0;
       for (var k = i - 7; k < i; k++) wk += sales[k] || 0;
@@ -103,7 +107,8 @@
       if (bal < outlet.reserve) { below++; if (!firstBelow) firstBelow = row; }
       if (bal < 0 && !firstNegative) firstNegative = row;
     }
-    return { days: days, low: low, firstBelow: firstBelow, firstNegative: firstNegative, daysBelow: below, end: days[N - 1], reserve: outlet.reserve, opening: outlet.opening };
+    var afterHorizonTotal = afterHorizon.reduce(function (sum, payment) { return sum + payment.amount; }, 0);
+    return { days: days, low: low, firstBelow: firstBelow, firstNegative: firstNegative, daysBelow: below, end: days[N - 1], reserve: outlet.reserve, opening: outlet.opening, afterHorizon: afterHorizon, afterHorizonTotal: afterHorizonTotal };
   }
 
   // base + optimistic + pessimistic ranges

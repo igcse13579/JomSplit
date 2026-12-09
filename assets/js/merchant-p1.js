@@ -228,7 +228,7 @@
   // DASHBOARD
   // =========================================================
   P.dashboard = {
-    title: 'Dashboard', sub: 'Tuesday 8 December 2026 · today so far', outlet: true,
+    title: 'Dashboard', sub: 'Sample snapshot · Tuesday 8 December 2026 · simulated feeds (not live)', outlet: true,
     html: function (c) {
       var o = M.outlets[c.outlet], k = outletScale(c.outlet), ready = JSM.readiness(c.outlet);
       var t = M.today_ss15, s = c.st();
@@ -249,7 +249,7 @@
         : '<div class="alert ok"><span class="alert-ico">✓</span><div>No reserve alerts in the next 30 days (base case). Lowest balance ' + JSM.rm0(R.base.low.balance) + ' on ' + JSM.fmtD(R.base.low.date) + '.</div></div>';
 
       var kpi = function (label, value, sub, cls) { return '<div class="card stat"><div class="label">' + label + '</div><div class="value' + (cls ? ' ' + cls : '') + '">' + value + '</div><div class="delta muted">' + sub + '</div></div>'; };
-      var week = M.week_sales.map(function (d) { return { label: d.d, value: Math.round(d.v * k * 100) / 100 }; });
+      var week = M.week_sales.map(function (d) { return { label: d.d, date: d.date, value: Math.round(d.v * k * 100) / 100 }; });
 
       var todo = [];
       if (issues && c.outlet === 'ss15') todo.push(['bad', issues + ' table bill issue(s) to check', 'reconciliation.html', 'Failed, partial or duplicate payments']);
@@ -266,7 +266,7 @@
         '<div class="card stat"><div class="label">Data readiness</div><div class="value" style="font-size:1.1rem;margin:10px 0 6px">' + JSM.readyBadge(ready) + '</div><div class="delta muted"><a href="readiness.html">See data sources</a> · not a credit score</div></div>' +
         '</div>' +
         '<div class="mt-2">' + alert + '</div>' +
-        '<div class="split-2 mt-2"><div class="card"><div class="row between"><h3>Sales, last 7 days</h3><span class="small muted">' + esc(o.name) + '</span></div>' + JSM.barChart(week, { aria: 'Sales last 7 days' }) + '</div>' +
+        '<div class="split-2 mt-2"><div class="card"><div class="row between"><h3>Sales, 2–8 Dec 2026</h3><span class="small muted">' + esc(o.name) + '</span></div>' + JSM.barChart(week, { seriesName: 'Sales', aria: 'Sales 2 to 8 December 2026' }) + '</div>' +
         '<div class="card"><h3>To do today</h3><div class="list mt-1">' + todo.map(function (x) {
           return '<a class="list-row" href="' + x[2] + '"><span class="icon ' + x[0] + '" style="width:34px;height:34px">' + (x[0] === 'bad' ? '!' : x[0] === 'warn' ? '•' : '✓') + '</span><div class="grow"><div class="title" style="font-size:.86rem">' + esc(x[1]) + '</div><div class="sub">' + esc(x[3]) + '</div></div><span class="chev">›</span></a>';
         }).join('') + '</div></div></div>' +
@@ -298,7 +298,7 @@
           return '<tr' + (b.live ? ' style="background:var(--baby-50)"' : '') + '><td><b>' + esc(b.table) + '</b>' + (b.live ? ' <span class="badge">live from diner app</span>' : '') + '<div class="small muted">' + esc(b.bill) + '</div></td>' +
             '<td class="num">' + rm(b.total) + '</td><td class="num">' + rm(b.paid) + '</td><td>' + billBadge(st) + '<div class="small muted mt-1">' + esc(b.note) + '</div></td><td>' + act + '</td></tr>';
         }).join('');
-        body = '<div class="kpi-grid mb-2"><div class="card stat"><div class="label">Bills today (SS15)</div><div class="value">' + rows.length + '</div><div class="delta muted">from POS (simulated)</div></div>' +
+        body = '<div class="kpi-grid mb-2"><div class="card stat"><div class="label">Bills today (SS15)</div><div class="value">' + rows.length + '</div><div class="delta muted">sample bill records · not a live feed</div></div>' +
           '<div class="card stat"><div class="label">Matched</div><div class="value" style="color:var(--ok)">' + cnt.matched + '</div><div class="delta muted">payments = bill total</div></div>' +
           '<div class="card stat"><div class="label">Need attention</div><div class="value" style="color:var(--bad)">' + cnt.issue + '</div><div class="delta muted">failed, partial or duplicate</div></div>' +
           '<div class="card stat"><div class="label">Reconciliation time</div><div class="value">~2 min</div><div class="delta muted">vs ~45 min by hand (est.)</div></div></div>' +
@@ -338,7 +338,7 @@
   // FORECAST
   // =========================================================
   P.forecast = {
-    title: 'Cash-flow forecast', sub: 'Financial Assistant · base, optimistic and pessimistic ranges with reserve alerts', outlet: true,
+    title: 'Cash-flow forecast', sub: 'Financial Assistant · static sample snapshot as of 8 Dec 2026 · no live feeds', outlet: true,
     html: function (c) {
       var o = M.outlets[c.outlet], ready = JSM.readiness(c.outlet);
       var hz = store.get('mhorizon', 30);
@@ -355,7 +355,7 @@
         { name: 'Optimistic', values: R.optimistic.days.map(function (d) { return d.balance; }), color: '#1e8a4c', dash: '4 4', width: 1.6 },
         { name: 'Base', values: R.base.days.map(function (d) { return d.balance; }), color: '#3e6a85', width: 3 }
       ], { labels: labels, dates: R.base.days.map(function (d) { return d.date; }), ref: { value: o.reserve, label: 'Reserve ' + JSM.rm0(o.reserve) }, band: { lo: R.pessimistic.days.map(function (d) { return d.balance; }), hi: R.optimistic.days.map(function (d) { return d.balance; }) }, marks: marks, h: 320, w: 1000, aria: 'Cash-flow forecast' });
-      var legend = '<div class="legend"><span><i style="background:#3e6a85"></i>Base</span><span><i style="background:#1e8a4c"></i>Optimistic (sales +8%, costs −3%)</span><span><i style="background:#c0392b"></i>Pessimistic (sales −12%, costs +5%)</span><span><i style="background:#93600f"></i>Reserve</span></div>';
+      var legend = '<div class="legend"><span><i style="background:#3e6a85"></i>Base</span><span><i style="background:#1e8a4c"></i>Optimistic sensitivity (+8% sales, −3% costs)</span><span><i style="background:#c0392b"></i>Pessimistic sensitivity (−12% sales, +5% costs)</span><span><i style="background:#93600f"></i>Reserve</span></div>';
 
       var alerts = [];
       if (R.base.firstBelow) alerts.push('<div class="alert warn"><span class="alert-ico">⚠️</span><div><b>Base case:</b> balance falls below your ' + JSM.rm0(o.reserve) + ' reserve on <b>' + JSM.fmtDW(R.base.firstBelow.date) + '</b> (week ' + F.weekOf(R.base.firstBelow.date) + '), with a maximum shortfall of <b>' + JSM.rm0(o.reserve - R.base.low.balance) + '</b> at its lowest balance of <b>' + JSM.rm0(R.base.low.balance) + '</b>. Cause: ' + esc(R.base.low.events.map(function (e) { return e.label; }).join(' + ') || 'several payments together') + '.</div></div>');
@@ -371,18 +371,20 @@
 
       var H = M.forecast.history, w = F.wape(H.actual, H.forecast);
       var acc = '<div class="card"><h3>Forecast vs actual</h3><p class="small muted">Weekly sales, SS15. Error measure: WAPE = Σ|actual − forecast| ÷ Σ actual.</p>' +
-        JSM.barChart(H.labels.map(function (l, i) { return { label: l, value: H.actual[i] }; }), { compare: H.forecast, h: 220, w: 440, aria: 'Forecast vs actual' }) +
+        JSM.barChart(H.labels.map(function (l, i) { return { label: l, value: H.actual[i] }; }), { compare: H.forecast, dates: H.dates, compareNames: ['Actual', 'Forecast'], h: 220, w: 440, aria: 'Forecast vs actual' }) +
         '<div class="legend"><span><i style="background:#3e6a85"></i>Actual</span><span><i style="background:#89cff0"></i>Forecast</span></div>' +
         '<div class="row between mt-2"><span>WAPE, last 4 weeks</span><b style="font-size:1.3rem">' + (w * 100).toFixed(1) + '%</b></div><p class="hint" style="margin:0">Lower is better. Target under 10%.</p></div>';
+      var pending = R.base.afterHorizonTotal;
+      var horizonNote = pending > 0 ? '<p class="hint mt-1">The chart shows cash, not net assets. It excludes ' + rm(pending) + ' in the next supplier payment, scheduled after this horizon (' + JSM.fmtDW(R.base.afterHorizon[0].date) + ').</p>' : '';
 
       var how = '<details class="card mt-2"><summary><b>How this forecast is calculated</b></summary><ul class="small mt-1" style="line-height:1.8">' +
-        '<li>Start: bank balance today ' + JSM.rm0(o.opening) + ' (from the bank statement / feed).</li>' +
+        '<li>Starting balance: sample bank balance of ' + JSM.rm0(o.opening) + ' as of 8 Dec 2026; source feeds in this prototype are simulated and do not refresh.</li>' +
         '<li>Inflows: cash sales the same day; card sales 2 days later less ' + (M.forecast.mdr.card * 100) + '% MDR; e-wallet/QR sales the next day less ' + (M.forecast.mdr.ewallet * 100) + '% MDR.</li>' +
-        '<li>Daily sales: weekday pattern from POS history, with season factors (Christmas ×1.15, January dip ×0.9, Chinese New Year ×1.25).</li>' +
+        '<li>Daily sales: fixed sample weekday pattern, with season factors (Christmas ×1.15, January dip ×0.9, Chinese New Year ×1.25); not a live POS projection.</li>' +
         '<li>Outflows: supplier payments every Monday (' + (M.forecast.supplierPct * 100) + '% of last week’s sales), daily variable costs (' + (M.forecast.variablePct * 100) + '%), rent, loan, utilities, payroll, year-end bonus and SST remittance on their due dates.</li>' +
-        '<li>Ranges: optimistic = sales +8%, costs −3%. Pessimistic = sales −12%, costs +5%.</li></ul></details>';
+        '<li>Optimistic and pessimistic lines are fixed sensitivity cases, not probabilities or statistical confidence bounds. They do not measure all possible uncertainty.</li></ul></details>';
 
-      var main = seg + alerts.join('<div class="mt-1"></div>') + '<div class="card mt-2">' + chart + legend + '</div>' +
+      var main = seg + alerts.join('<div class="mt-1"></div>') + '<div class="card mt-2">' + chart + legend + horizonNote + '</div>' +
         '<div class="split-2 mt-2">' + upcoming + acc + '</div>' + how;
 
       if (ready === 'Incomplete') {
@@ -391,7 +393,7 @@
           '<a class="btn btn-primary" href="readiness.html">Fix data readiness</a> <button class="btn btn-ghost" data-outlet-switch="ss15">View SS15 instead</button></div></div>' +
           '<div class="blocked-inner">' + main + '</div></div>';
       }
-      return (ready === 'Estimated' ? '<div class="alert warn mb-2"><span class="alert-ico">≈</span><div><b>Estimated:</b> some inputs (supplier invoices) are estimated for this outlet. Treat the range as wider than shown.</div></div>' : '') + main + ILLUS;
+      return (ready === 'Estimated' ? '<div class="alert warn mb-2"><span class="alert-ico">≈</span><div><b>Estimated inputs:</b> supplier payments use an assumed ' + (M.forecast.supplierPct * 100) + '% of prior-week sales, not uploaded invoices. The chart shows fixed sensitivity cases, not a probability range; actual uncertainty may be wider than shown.</div></div>' : '') + main + ILLUS;
     },
     bind: function (c) {
       $$('[data-hz]').forEach(function (b) { b.addEventListener('click', function () { store.set('mhorizon', +b.getAttribute('data-hz')); c.rerender(); }); });
@@ -421,6 +423,9 @@
       risk.push('The higher day-90 balance is timing only: the delayed bills are still owed, it is not extra profit.');
       cond.push('Agree the new terms in writing before ' + JSM.fmtD(base.firstBelow ? base.firstBelow.date : M.today) + '. Don’t delay without agreement.');
     }
+    if (sc.afterHorizonTotal > 0) {
+      risk.push('Day-90 cash excludes ' + JSM.rm0(sc.afterHorizonTotal) + ' in supplier payments scheduled after the horizon. Cash after setting these bills aside is ' + JSM.rm0(sc.end.balance - sc.afterHorizonTotal) + '.');
+    }
     if (opts.promo) {
       ben.push('The promotion is expected to lift sales about ' + Math.round(M.forecast.promo.lift * 100) + '% from 15 Dec to 15 Jan.');
       risk.push('Voucher costs and set-up (' + JSM.rm0(M.forecast.promo.setup) + ') come before the extra sales, so the lowest balance ' + (dLow < 0 ? 'gets worse by ' + JSM.rm0(-dLow) : 'barely changes') + '.');
@@ -431,10 +436,10 @@
       risk.push('Adds ' + JSM.rm0(opts.extraStaff * M.forecast.staffCost) + ' to every payroll; the 24 Dec payroll is already the tightest day.');
       cond.push('Consider part-time staff for the Chinese New Year weeks only, starting after the January payroll.');
     }
-    if (opts.salesPct < 0) { risk.push('A ' + (-opts.salesPct) + '% sales drop cuts the 90-day closing balance by about ' + JSM.rm0(-dEnd) + '.'); cond.push('Watch weekly sales against forecast; if the WAPE rises above 10%, update the assumptions.'); }
-    if (opts.salesPct > 0) { ben.push('Higher sales of ' + opts.salesPct + '% add about ' + JSM.rm0(dEnd) + ' over 90 days.'); cond.push('Make sure kitchen capacity and staffing can handle the extra covers.'); }
-    if (opts.costPct > 0) { risk.push('Costs ' + opts.costPct + '% higher reduce the lowest balance by ' + JSM.rm0(-dLow) + '.'); cond.push('Review menu prices for the dishes with the highest food cost.'); }
-    if (opts.costPct < 0) { ben.push('Saving ' + (-opts.costPct) + '% on costs adds ' + JSM.rm0(dEnd) + ' over 90 days.'); cond.push('Keep quality the same; check feedback for complaints after changing suppliers.'); }
+    if (opts.salesPct < 0) { risk.push('A ' + (-opts.salesPct) + '% sales drop changes the 90-day closing balance by ' + JSM.rm0(dEnd) + ' versus base.'); cond.push('Watch weekly sales against forecast; if the WAPE rises above 10%, update the assumptions.'); }
+    if (opts.salesPct > 0) { ben.push('Higher sales of ' + opts.salesPct + '% change the 90-day closing balance by ' + JSM.rm0(dEnd) + ' versus base.'); cond.push('Make sure kitchen capacity and staffing can handle the extra covers.'); }
+    if (opts.costPct > 0) { risk.push('Costs ' + opts.costPct + '% higher change the lowest balance by ' + JSM.rm0(dLow) + ' versus base.'); cond.push('Review menu prices for the dishes with the highest food cost.'); }
+    if (opts.costPct < 0) { ben.push('Saving ' + (-opts.costPct) + '% on costs changes the 90-day closing balance by ' + JSM.rm0(dEnd) + ' versus base.'); cond.push('Keep quality the same; check feedback for complaints after changing suppliers.'); }
     if (!ben.length && !risk.length) { ben.push('This is the base case: no changes.'); cond.push('Move a slider or pick a preset to compare a decision.'); }
     var verdict = sc.daysBelow === 0 ? 'With these changes the balance stays above your reserve for the whole period.' :
       sc.firstNegative ? 'With these changes the balance goes below RM0 on ' + JSM.fmtDW(sc.firstNegative.date) + '. Not recommended without extra funding.' :
@@ -465,13 +470,15 @@
       var d = b - a, cls = Math.abs(d) < 0.5 ? 'muted' : (d > 0) === goodUp ? 'ok-t' : 'bad-t';
       return '<tr><td>' + label + '</td><td class="num">' + fmt(a) + '</td><td class="num"><b>' + fmt(b) + '</b></td><td class="num ' + cls + '">' + (Math.abs(d) < 0.5 ? '–' : (d > 0 ? '+' : '−') + fmt(Math.abs(d))) + '</td></tr>';
     }
-    return '<table class="table"><thead><tr><th>90 days</th><th class="num">Base</th><th class="num">Scenario</th><th class="num">Change</th></tr></thead><tbody>' +
+    return '<div class="table-wrap"><table class="table"><thead><tr><th>90 days</th><th class="num">Base</th><th class="num">Scenario</th><th class="num">Change</th></tr></thead><tbody>' +
       cmp('Lowest balance', base.low.balance, sc.low.balance, JSM.rm0, true) +
       '<tr><td>Lowest on</td><td class="num">' + JSM.fmtD(base.low.date) + '</td><td class="num"><b>' + JSM.fmtD(sc.low.date) + '</b></td><td></td></tr>' +
       cmp('Maximum reserve shortfall', Math.max(0, o.reserve - base.low.balance), Math.max(0, o.reserve - sc.low.balance), JSM.rm0, false) +
       cmp('Days below reserve', base.daysBelow, sc.daysBelow, function (v) { return String(Math.round(v)); }, false) +
-      cmp('Balance on day 90', base.end.balance, sc.end.balance, JSM.rm0, true) +
-      '</tbody></table>';
+      cmp('Cash balance on day 90', base.end.balance, sc.end.balance, JSM.rm0, true) +
+      cmp('Supplier payments after day 90', base.afterHorizonTotal, sc.afterHorizonTotal, JSM.rm0, false) +
+      cmp('Cash after setting aside those payments', base.end.balance - base.afterHorizonTotal, sc.end.balance - sc.afterHorizonTotal, JSM.rm0, true) +
+      '</tbody></table></div>';
   }
 
   P.scenarios = {
@@ -545,7 +552,7 @@
   // BUDGET
   // =========================================================
   P.budget = {
-    title: 'Budget vs actual', sub: 'Financial Assistant · where the money went, against plan', outlet: false,
+    title: 'Budget vs actual', sub: 'November actuals and a clearly labelled 1–7 Dec estimate versus plan', outlet: false,
     html: function (c) {
       var s = c.st(), edits = s.budget || {};
       var month = store.get('mbmonth', 'november');
@@ -565,29 +572,32 @@
       });
       var tb = 0, ta = 0;
       rows.forEach(function (r) { tb += r.budget; ta += r.actual; });
-      var seg = '<div class="row between mb-2"><div class="seg inline"><button class="' + (month === 'november' ? 'active' : '') + '" data-m="november">November 2026 (closed)</button><button class="' + (month === 'december' ? 'active' : '') + '" data-m="december">December to date (1–7 Dec)</button></div>' +
+      var isDecember = month === 'december';
+      var seg = '<div class="row between mb-2 budget-period"><div class="seg inline"><button class="' + (month === 'november' ? 'active' : '') + '" data-m="november">November 2026 (closed)</button><button class="' + (isDecember ? 'active' : '') + '" data-m="december">December estimate (1–7 Dec)</button></div>' +
         '<span class="small muted">SS15 Subang · costs</span></div>';
-      var table = '<div class="card" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>Category</th><th class="num">Budget' + (month === 'december' ? ' (pro-rated)' : '') + '</th><th class="num">Actual</th><th class="num">Variance</th><th class="num">%</th><th>Status</th></tr></thead><tbody>' +
+      var table = '<div class="card" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>Category</th><th class="num">Budget' + (isDecember ? ' (pro-rated)' : '') + '</th><th class="num">' + (isDecember ? 'Estimated spend' : 'Actual') + '</th><th class="num">' + (isDecember ? 'Estimate variance' : 'Variance') + '</th><th class="num">%</th><th>Status</th></tr></thead><tbody>' +
         rows.map(function (r) {
           var v = r.actual - r.budget, p = r.budget ? v / r.budget * 100 : 0;
-          if (month === 'december' && r.due && r.due > 7) return '<tr><td>' + esc(r.cat) + '</td><td class="num muted" colspan="4">Due ' + r.due + ' Dec, not yet paid</td><td><span class="badge grey">Upcoming</span></td></tr>';
+          if (isDecember && r.due && r.due > 7) return '<tr><td>' + esc(r.cat) + '</td><td class="num muted" colspan="4">Due ' + r.due + ' Dec, outside this estimate</td><td><span class="badge grey">Upcoming</span></td></tr>';
           var st = p > 5 ? '<span class="badge bad">Over</span>' : p > 0.5 ? '<span class="badge warn">Slightly over</span>' : p < -0.5 ? '<span class="badge ok">Under</span>' : '<span class="badge grey">On budget</span>';
           return '<tr><td>' + esc(r.cat) + '</td><td class="num">' + (month === 'november' ? '<input type="number" data-bud="' + esc(r.cat) + '" value="' + r.budget + '" style="width:110px;padding:6px 8px;text-align:right">' : rm(r.budget, { dp: 0 })) + '</td>' +
             '<td class="num">' + rm(r.actual, { dp: 0 }) + '</td><td class="num"' + (v > 0 ? ' style="color:var(--bad)"' : '') + '>' + (v > 0 ? '+' : '') + rm(v, { dp: 0 }) + '</td><td class="num">' + (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p).toFixed(1) + '%</td><td>' + st + '</td></tr>';
         }).join('') +
-        '<tr class="total"><td>Total costs</td><td class="num">' + rm(tb, { dp: 0 }) + '</td><td class="num">' + rm(ta, { dp: 0 }) + '</td><td class="num">' + (ta - tb > 0 ? '+' : '') + rm(ta - tb, { dp: 0 }) + '</td><td class="num">' + ((ta - tb) / tb * 100).toFixed(1) + '%</td><td></td></tr>' +
+        '<tr class="total"><td>' + (isDecember ? 'Total estimated costs' : 'Total costs') + '</td><td class="num">' + rm(tb, { dp: 0 }) + '</td><td class="num">' + rm(ta, { dp: 0 }) + '</td><td class="num">' + (ta - tb > 0 ? '+' : '') + rm(ta - tb, { dp: 0 }) + '</td><td class="num">' + ((ta - tb) / tb * 100).toFixed(1) + '%</td><td></td></tr>' +
         '</tbody></table></div></div>';
       var rev = M.budget.revenue.november;
-      var side = '<div class="card"><h3>Revenue</h3>' + (month === 'november' ? '<div class="row between"><span class="muted">Budget</span><b>' + rm(rev.budget, { dp: 0 }) + '</b></div><div class="row between"><span class="muted">Actual</span><b>' + rm(rev.actual, { dp: 0 }) + '</b></div><div class="row between"><span class="muted">Variance</span><b style="color:var(--bad)">' + rm(rev.actual - rev.budget, { dp: 0 }) + ' (' + ((rev.actual - rev.budget) / rev.budget * 100).toFixed(1) + '%)</b></div>' : '<p class="muted small">December revenue is tracking 4% above the pro-rated budget (Christmas bookings).</p>') + '</div>' +
-        '<div class="ai-box mt-2"><div class="row between"><b>' + JSM.IC.spark.replace('width="18"', 'width="16"') + ' What stands out</b><span class="badge sim">simulated</span></div><ul class="mt-1">' +
-        '<li><b>Food & beverage</b> is ' + (month === 'november' ? '4.5%' : 'slightly') + ' over budget while sales were under. Prawn and fish prices rose; check the 3 dishes with the highest food cost.</li>' +
-        '<li><b>Marketing & vouchers</b> overspent, but the DRAGON10 voucher shows a positive ROI in Rewards.</li>' +
-        '<li><b>Utilities</b> above plan: longer opening hours in the festive season.</li></ul>' +
+      var decRevenueBudget = Math.round(rev.budget * 7 / 31);
+      var decRevenueEstimate = Math.round(decRevenueBudget * 1.04);
+      var side = '<div class="card"><h3>Revenue</h3>' + (!isDecember ? '<div class="row between"><span class="muted">Budget</span><b>' + rm(rev.budget, { dp: 0 }) + '</b></div><div class="row between"><span class="muted">Actual</span><b>' + rm(rev.actual, { dp: 0 }) + '</b></div><div class="row between"><span class="muted">Variance</span><b style="color:var(--bad)">' + rm(rev.actual - rev.budget, { dp: 0 }) + ' (' + ((rev.actual - rev.budget) / rev.budget * 100).toFixed(1) + '%)</b></div>' :
+        '<div class="row between"><span class="muted">Pro-rated budget</span><b>' + rm(decRevenueBudget, { dp: 0 }) + '</b></div><div class="row between"><span class="muted">Illustrative estimate</span><b>' + rm(decRevenueEstimate, { dp: 0 }) + '</b></div><div class="row between"><span class="muted">Assumed variance</span><b>+4.0%</b></div><p class="small muted mt-1">Modelled as pro-rated budget × 1.04; no December revenue actuals are loaded.</p>') + '</div>' +
+        '<div class="ai-box mt-2"><div class="row between"><b>' + JSM.IC.spark.replace('width="18"', 'width="16"') + (isDecember ? ' Estimated signals' : ' What stands out') + '</b><span class="badge sim">simulated</span></div><ul class="mt-1">' +
+        (!isDecember ? '<li><b>Food & beverage</b> is 4.5% over budget while sales were under. Prawn and fish prices rose; check the 3 dishes with the highest food cost.</li><li><b>Marketing & vouchers</b> overspent, but the DRAGON10 voucher shows a positive ROI in Rewards.</li><li><b>Utilities</b> above plan: longer opening hours in the festive season.</li>' :
+        '<li><b>Food & beverage and utilities</b> are estimated above their pro-rated budgets using November run rates and seasonal factors.</li><li><b>Marketing & vouchers</b> estimate includes a 30% seasonal uplift; it is not a posted December spend.</li><li><b>Revenue</b> is a 4% planning uplift, not observed sales.</li>') + '</ul>' +
         '<p class="hint" style="margin:6px 0 0">Decision support only, not financial advice.</p></div>';
       var crow = rows.filter(function (r) { return r.budget || r.actual; });
-      var chart = '<div class="card mt-2"><h3>Budget vs actual by category</h3>' + JSM.barChart(crow.map(function (r) { return { label: r.cat.split(' ')[0], value: r.actual, color: r.actual > r.budget * 1.005 ? '#c0392b' : '#3e6a85' }; }), { compare: crow.map(function (r) { return r.budget; }), h: 220, aria: 'Budget vs actual' }) +
-        '<div class="legend"><span><i style="background:#3e6a85"></i>Actual (red = over)</span><span><i style="background:#89cff0"></i>Budget</span></div></div>';
-      return seg + table + (month === 'november' ? '<p class="hint mt-1">Tip: edit a budget figure and the variance updates. Saved in this browser only.</p>' : '') +
+      var chart = '<div class="card mt-2"><h3>Budget vs ' + (isDecember ? 'estimate' : 'actual') + ' by category</h3>' + JSM.barChart(crow.map(function (r) { return { label: r.cat.split(' ')[0], detail: r.cat, value: r.actual, color: r.actual > r.budget * 1.005 ? '#c0392b' : '#3e6a85' }; }), { compare: crow.map(function (r) { return r.budget; }), compareNames: [isDecember ? 'Estimate' : 'Actual', 'Budget'], period: isDecember ? '1–7 Dec 2026 estimate' : 'November 2026', h: 220, aria: 'Budget vs ' + (isDecember ? 'estimate' : 'actual') }) +
+        '<div class="legend"><span><i style="background:#3e6a85"></i>' + (isDecember ? 'Estimate' : 'Actual') + ' (red = over)</span><span><i style="background:#89cff0"></i>Budget</span></div></div>';
+      return seg + table + (isDecember ? '<p class="hint mt-1">No December cost actuals are supplied. Daily-cost estimates = November actual ÷ 30 × 7, with food +3%, utilities +12% and marketing +30% factors. Fixed costs use the November amount when due by 7 Dec; December budgets are prorated by 7/31.</p>' : '<p class="hint mt-1">Tip: edit a budget figure and the variance updates. Saved in this browser only.</p>') +
         '<div class="split-2">' + chart + '<div class="mt-2">' + side + '</div></div>' + ILLUS;
     },
     bind: function (c) {

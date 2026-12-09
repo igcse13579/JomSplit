@@ -48,7 +48,7 @@
     set: function (m) { store.set('merchant', m); },
     logout: function () { store.remove('merchant'); location.href = 'login.html'; },
     demo: function () {
-      return { name: M.owner.name, email: M.owner.email, business: 'Dragon One Dining', outlets: 2, pos: 'yes', stage: 'trial', trialDay: M.trial.day, healthDone: true, setupDone: true, demo: true };
+      return { name: M.owner.name, email: M.owner.email, business: 'Dragon One Dining', outlets: 2, pos: 'no', stage: 'trial', trialDay: M.trial.day, healthDone: true, setupDone: true, demo: true };
     }
   };
   // shared demo data toggles (uploads, decisions…)
@@ -61,7 +61,7 @@
   function readiness(outletId) {
     var s = st();
     if (outletId === 'bangsar') return s.bangsarBank ? 'Estimated' : 'Incomplete';
-    return 'Complete';
+    return 'Estimated';
   }
   function readyBadge(r) {
     var c = r === 'Complete' ? 'ok' : r === 'Estimated' ? 'warn' : 'bad';
@@ -159,11 +159,20 @@
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart interactive-chart" role="img" aria-label="' + esc(opts.aria || 'Chart') + '">' + g + interaction + '</svg>';
   }
 
+  function makeChartTouchTooltip(chart) {
+    var tooltip = document.createElement('div');
+    tooltip.className = 'chart-touch-tooltip';
+    tooltip.setAttribute('role', 'status');
+    tooltip.setAttribute('aria-live', 'polite');
+    chart.parentNode.insertBefore(tooltip, chart.nextSibling);
+    return tooltip;
+  }
   function bindCharts(root) {
     (root || document).querySelectorAll('svg.interactive-chart').forEach(function (chart) {
       var hit = chart.querySelector('.chart-hit-area');
-      if (!hit || hit.getAttribute('data-bound')) return;
+      if (hit && !hit.getAttribute('data-bound')) {
       hit.setAttribute('data-bound', 'true');
+      var touchTooltip = makeChartTouchTooltip(chart);
       var values = JSON.parse(hit.getAttribute('data-values'));
       var dates = JSON.parse(hit.getAttribute('data-dates'));
       var count = +hit.getAttribute('data-count');
@@ -194,11 +203,7 @@
           valueText.textContent = rm(balance);
           if (reserve !== null && balance < reserve) shortfall = Math.max(shortfall, reserve - balance);
         });
-        var dateText = dates[activeIndex] || '';
-        if (/^\d{4}-\d{2}-\d{2}$/.test(dateText)) {
-          var dd = JSForecast.parse(dateText);
-          dateText += ' · ' + fmtDW(dates[activeIndex]) + ' ' + dd.getFullYear();
-        }
+        var dateText = chartDateText(dates[activeIndex] || '');
         tooltip.querySelector('.chart-tooltip-date').textContent = dateText;
         var shortfallText = tooltip.querySelector('.chart-tooltip-shortfall');
         if (shortfallText) shortfallText.textContent = shortfall ? 'Max reserve shortfall: ' + rm(shortfall) : 'No reserve breach at this date';
@@ -211,6 +216,13 @@
         hit.setAttribute('aria-valuetext', dateText + values.map(function (line, i) {
           return '; ' + (chart.querySelector('[data-tooltip-series="' + i + '"]').previousElementSibling.textContent) + ' ' + rm(line[activeIndex]);
         }).join(''));
+        var touchLines = [dateText];
+        values.forEach(function (line, i) {
+          var seriesName = chart.querySelector('[data-tooltip-series="' + i + '"]').previousElementSibling.textContent;
+          touchLines.push(seriesName + ': ' + rm(line[activeIndex]));
+        });
+        if (reserve !== null) touchLines.push(shortfall ? 'Reserve shortfall: ' + rm(shortfall) : 'No reserve breach');
+        touchTooltip.textContent = touchLines.join(' · ');
       }
 
       function move(event) {
@@ -224,17 +236,45 @@
         show(index);
       }
 
-      hit.addEventListener('pointermove', move);
-      hit.addEventListener('pointerleave', function () {
+      hit.addEventListener('pointermove', function (event) {
+        move(event);
+        if (event.pointerType === 'touch') {
+          tooltip.setAttribute('visibility', 'hidden');
+          touchTooltip.classList.add('is-visible');
+        } else {
+          touchTooltip.classList.remove('is-visible');
+        }
+      });
+      hit.addEventListener('pointerdown', function (event) {
+        if (event.pointerType === 'touch') {
+          move(event);
+          tooltip.setAttribute('visibility', 'hidden');
+          touchTooltip.classList.add('is-visible');
+        }
+      });
+      hit.addEventListener('pointerleave', function (event) {
+        if (event.pointerType === 'touch') return;
         crosshair.setAttribute('visibility', 'hidden');
         dots.setAttribute('visibility', 'hidden');
         tooltip.setAttribute('visibility', 'hidden');
+        touchTooltip.classList.remove('is-visible');
       });
-      hit.addEventListener('focus', function () { show(activeIndex); });
+      hit.addEventListener('pointercancel', function () {
+        crosshair.setAttribute('visibility', 'hidden');
+        dots.setAttribute('visibility', 'hidden');
+        tooltip.setAttribute('visibility', 'hidden');
+        touchTooltip.classList.remove('is-visible');
+      });
+      hit.addEventListener('focus', function () {
+        show(activeIndex);
+        tooltip.setAttribute('visibility', 'hidden');
+        touchTooltip.classList.add('is-visible');
+      });
       hit.addEventListener('blur', function () {
         crosshair.setAttribute('visibility', 'hidden');
         dots.setAttribute('visibility', 'hidden');
         tooltip.setAttribute('visibility', 'hidden');
+        touchTooltip.classList.remove('is-visible');
       });
       hit.addEventListener('keydown', function (event) {
         if (event.key === 'ArrowRight' || event.key === 'ArrowLeft' || event.key === 'Home' || event.key === 'End') {
@@ -242,16 +282,130 @@
           show(event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : activeIndex + (event.key === 'ArrowRight' ? 1 : -1));
         }
       });
+      }
+
+      var barHit = chart.querySelector('.bar-chart-hit-area');
+      if (!barHit || barHit.getAttribute('data-bound')) return;
+      barHit.setAttribute('data-bound', 'true');
+      var barValues = JSON.parse(barHit.getAttribute('data-values'));
+      var barNames = JSON.parse(barHit.getAttribute('data-series-names'));
+      var barColors = JSON.parse(barHit.getAttribute('data-colors'));
+      var barLabels = JSON.parse(barHit.getAttribute('data-labels'));
+      var barDates = JSON.parse(barHit.getAttribute('data-dates'));
+      var barCount = +barHit.getAttribute('data-count');
+      var barLeft = +barHit.getAttribute('data-left'), barRight = +barHit.getAttribute('data-right');
+      var barTop = +barHit.getAttribute('data-top'), barBottom = +barHit.getAttribute('data-bottom');
+      var barMax = +barHit.getAttribute('data-max');
+      var barMoney = barHit.getAttribute('data-money') === 'true';
+      var barSuffix = barHit.getAttribute('data-suffix') || '';
+      var barCrosshair = chart.querySelector('.chart-crosshair');
+      var barDots = chart.querySelector('.chart-hover-dots');
+      var barTooltip = chart.querySelector('.chart-tooltip');
+      var barTooltipWidth = +barTooltip.querySelector('rect').getAttribute('width');
+      var activeBar = 0;
+      var barTouchTooltip = makeChartTouchTooltip(chart);
+
+      function barValue(value) { return barMoney ? rm(value) : value + barSuffix; }
+      function showBar(index) {
+        activeBar = Math.max(0, Math.min(barCount - 1, index));
+        var slot = (barRight - barLeft) / barCount;
+        var px = barLeft + slot * (activeBar + 0.5);
+        barCrosshair.setAttribute('x1', px);
+        barCrosshair.setAttribute('x2', px);
+        barCrosshair.setAttribute('visibility', 'visible');
+        barDots.setAttribute('visibility', 'visible');
+        barValues.forEach(function (values, i) {
+          var dot = chart.querySelector('[data-bar-hover-series="' + i + '"]');
+          dot.setAttribute('cx', px);
+          dot.setAttribute('cy', barBottom - (barBottom - barTop) * values[activeBar] / barMax);
+          dot.setAttribute('fill', i ? '#89cff0' : barColors[activeBar]);
+          chart.querySelector('[data-tooltip-series="' + i + '"]').textContent = barNames[i] + ': ' + barValue(values[activeBar]);
+        });
+        var dateText = chartDateText(barDates[activeBar] || '');
+        var labelText = barLabels[activeBar] || '';
+        barTooltip.querySelector('.chart-tooltip-date').textContent = dateText || labelText;
+        barTooltip.querySelector('.chart-tooltip-label').textContent = dateText ? labelText : '';
+        var tx = px + 12;
+        if (tx + barTooltipWidth > +chart.viewBox.baseVal.width - 6) tx = px - barTooltipWidth - 12;
+        barTooltip.setAttribute('transform', 'translate(' + Math.max(4, tx) + ',' + (barTop + 4) + ')');
+        barTooltip.setAttribute('visibility', 'visible');
+        barHit.setAttribute('aria-valuenow', String(activeBar));
+        barHit.setAttribute('aria-valuetext', [dateText, labelText].filter(Boolean).join(' · ') + barValues.map(function (values, i) {
+          return '; ' + barNames[i] + ' ' + barValue(values[activeBar]);
+        }).join(''));
+        barTouchTooltip.textContent = [dateText, labelText].filter(Boolean).concat(barValues.map(function (values, i) {
+          return barNames[i] + ': ' + barValue(values[activeBar]);
+        })).join(' · ');
+      }
+
+      function moveBar(event) {
+        var point = chart.createSVGPoint();
+        point.x = event.clientX;
+        point.y = event.clientY;
+        var matrix = chart.getScreenCTM();
+        if (!matrix) return;
+        var local = point.matrixTransform(matrix.inverse());
+        showBar(Math.floor((local.x - barLeft) / (barRight - barLeft) * barCount));
+      }
+
+      function hideBar(event) {
+        if (event && event.pointerType === 'touch') return;
+        barCrosshair.setAttribute('visibility', 'hidden');
+        barDots.setAttribute('visibility', 'hidden');
+        barTooltip.setAttribute('visibility', 'hidden');
+        barTouchTooltip.classList.remove('is-visible');
+      }
+
+      barHit.addEventListener('pointermove', function (event) {
+        moveBar(event);
+        if (event.pointerType === 'touch') {
+          barTooltip.setAttribute('visibility', 'hidden');
+          barTouchTooltip.classList.add('is-visible');
+        } else {
+          barTouchTooltip.classList.remove('is-visible');
+        }
+      });
+      barHit.addEventListener('pointerdown', function (event) {
+        if (event.pointerType === 'touch') {
+          moveBar(event);
+          barTooltip.setAttribute('visibility', 'hidden');
+          barTouchTooltip.classList.add('is-visible');
+        }
+      });
+      barHit.addEventListener('pointerleave', hideBar);
+      barHit.addEventListener('pointercancel', function () {
+        hideBar();
+        barTouchTooltip.classList.remove('is-visible');
+      });
+      barHit.addEventListener('focus', function () {
+        showBar(activeBar);
+        barTooltip.setAttribute('visibility', 'hidden');
+        barTouchTooltip.classList.add('is-visible');
+      });
+      barHit.addEventListener('blur', hideBar);
+      barHit.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft' || event.key === 'Home' || event.key === 'End') {
+          event.preventDefault();
+          showBar(event.key === 'Home' ? 0 : event.key === 'End' ? barCount - 1 : activeBar + (event.key === 'ArrowRight' ? 1 : -1));
+        }
+      });
     });
   }
 
-  // bars: [{label, value, color}]; opts: {h, money, compare:[values]}
+  // bars: [{label, value, color, date}]; opts: {h, money, compare:[values], dates, period}
   function barChart(bars, opts) {
     opts = opts || {};
-    var W = opts.w || 640, H = opts.h || 220, padL = 56, padB = 30, padT = 14;
+    var W = opts.w || 640, H = opts.h || 220, padL = 56, padR = 10, padB = 30, padT = 14;
     var vals = bars.map(function (b) { return b.value; }).concat(opts.compare || []);
     var max = Math.max.apply(null, vals) * 1.1 || 1;
-    var bw = (W - padL - 10) / bars.length;
+    var plotWidth = W - padL - padR, bw = plotWidth / bars.length, plotBottom = H - padB;
+    var seriesValues = [bars.map(function (b) { return b.value; })];
+    var seriesNames = [opts.seriesName || 'Value'];
+    if (opts.compare) {
+      seriesValues.push(opts.compare);
+      seriesNames.push((opts.compareNames || [])[1] || 'Comparison');
+      seriesNames[0] = (opts.compareNames || [])[0] || 'Actual';
+    }
     var g = '';
     for (var t = 0; t <= 4; t++) {
       var v = max * t / 4, yy = padT + (H - padT - padB) * (1 - t / 4);
@@ -259,14 +413,33 @@
     }
     bars.forEach(function (b, i) {
       var h = (H - padT - padB) * b.value / max, x0 = padL + i * bw + bw * 0.18, w = bw * (opts.compare ? 0.32 : 0.64);
-      g += '<rect x="' + x0 + '" y="' + (H - padB - h) + '" width="' + w + '" height="' + h + '" rx="5" fill="' + (b.color || '#3e6a85') + '"><title>' + esc(b.label) + ': ' + (opts.money === false ? b.value : rm(b.value)) + '</title></rect>';
+      g += '<rect x="' + x0 + '" y="' + (plotBottom - h) + '" width="' + w + '" height="' + h + '" rx="5" fill="' + (b.color || '#3e6a85') + '"><title>' + esc(b.detail || b.label) + ': ' + (opts.money === false ? b.value + (opts.suffix || '') : rm(b.value)) + '</title></rect>';
       if (opts.compare) {
         var h2 = (H - padT - padB) * opts.compare[i] / max;
-        g += '<rect x="' + (x0 + w + 3) + '" y="' + (H - padB - h2) + '" width="' + w + '" height="' + h2 + '" rx="5" fill="#89cff0"/>';
+        g += '<rect x="' + (x0 + w + 3) + '" y="' + (plotBottom - h2) + '" width="' + w + '" height="' + h2 + '" rx="5" fill="#89cff0"><title>' + esc(b.detail || b.label) + ': ' + (opts.money === false ? opts.compare[i] + (opts.suffix || '') : rm(opts.compare[i])) + '</title></rect>';
       }
       g += '<text x="' + (padL + i * bw + bw / 2) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="12.5" fill="#557080">' + esc(b.label) + '</text>';
     });
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart" role="img" aria-label="' + esc(opts.aria || 'Bar chart') + '">' + g + '</svg>';
+    var dates = opts.dates || bars.map(function (b) { return b.date || b.period || opts.period || ''; });
+    var labels = bars.map(function (b) { return b.detail || b.label; });
+    var colors = bars.map(function (b) { return b.color || '#3e6a85'; });
+    var tooltipWidth = 250, tooltipHeight = 48 + seriesValues.length * 19;
+    g += '<line class="chart-crosshair" x1="' + padL + '" x2="' + padL + '" y1="' + padT + '" y2="' + plotBottom + '" visibility="hidden"></line>' +
+      '<g class="chart-hover-dots" pointer-events="none" visibility="hidden">' + seriesValues.map(function (line, i) {
+        return '<circle class="chart-hover-dot" data-bar-hover-series="' + i + '" cx="' + padL + '" cy="' + plotBottom + '" r="4" fill="' + (i ? '#89cff0' : '#3e6a85') + '"></circle>';
+      }).join('') + '</g>' +
+      '<g class="chart-tooltip" pointer-events="none" visibility="hidden"><rect width="' + tooltipWidth + '" height="' + tooltipHeight + '" rx="7"></rect>' +
+      '<text class="chart-tooltip-date" x="10" y="18"></text><text class="chart-tooltip-label chart-tooltip-series" x="10" y="37"></text>' +
+      seriesNames.map(function (name, i) {
+        return '<text class="chart-tooltip-series" x="10" y="' + (56 + i * 19) + '" data-tooltip-series="' + i + '"></text>';
+      }).join('') + '</g>';
+    g += '<rect class="bar-chart-hit-area" x="' + padL + '" y="' + padT + '" width="' + plotWidth + '" height="' + (plotBottom - padT) +
+      '" tabindex="0" role="slider" aria-label="Explore chart values with arrow keys" aria-valuemin="0" aria-valuemax="' + (bars.length - 1) + '" aria-valuenow="0" aria-valuetext="Use arrow keys to inspect chart values"' +
+      ' data-left="' + padL + '" data-right="' + (padL + plotWidth) + '" data-top="' + padT + '" data-bottom="' + plotBottom + '" data-count="' + bars.length +
+      '" data-max="' + max + '" data-money="' + (opts.money !== false) + '" data-suffix="' + esc(opts.suffix || '') +
+      '" data-values="' + esc(JSON.stringify(seriesValues)) + '" data-series-names="' + esc(JSON.stringify(seriesNames)) +
+      '" data-colors="' + esc(JSON.stringify(colors)) + '" data-labels="' + esc(JSON.stringify(labels)) + '" data-dates="' + esc(JSON.stringify(dates)) + '"></rect>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart interactive-chart" role="img" aria-label="' + esc(opts.aria || 'Bar chart') + '">' + g + '</svg>';
   }
 
   function fmtD(s) {
@@ -276,6 +449,10 @@
   function fmtDW(s) {
     var d = JSForecast.parse(s);
     return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + fmtD(s);
+  }
+  function chartDateText(s) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return fmtDW(s) + ' ' + JSForecast.parse(s).getFullYear();
+    return s;
   }
   function rm0(n) { return rm(n, { dp: 0 }); }
 

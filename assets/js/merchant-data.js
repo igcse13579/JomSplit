@@ -41,19 +41,22 @@ window.JS_MDATA = {
       optimistic:  { salesPct: 8,   costPct: -3 },
       pessimistic: { salesPct: -12, costPct: 5 }
     },
-    // past 4 weeks: forecast vs actual weekly sales (SS15), for WAPE
+    // Past four Monday-Sunday weeks; the latest actual matches the Labour page.
     history: {
-      labels: ['10–16 Nov', '17–23 Nov', '24–30 Nov', '1–7 Dec'],
+      labels: ['9–15 Nov', '16–22 Nov', '23–29 Nov', '30 Nov–6 Dec'],
+      dates: ['9–15 Nov 2026', '16–22 Nov 2026', '23–29 Nov 2026', '30 Nov–6 Dec 2026'],
       forecast: [46200, 45400, 47100, 48300],
-      actual:   [44830, 46910, 45020, 48850]   // last week = sum of the daily figures on the Labour page
+      actual:   [44830, 46910, 45020, 48850]   // Last week = Labour page, Mon 30 Nov–Sun 6 Dec.
     }
   },
 
   // ---- today's numbers (SS15) ----
   today_ss15: { sales: 6842.30, covers: 196, pendingSettlement: 9812.40, openBills: 3 },
   week_sales: [
-    { d: 'Wed 2', v: 5480 }, { d: 'Thu 3', v: 6120 }, { d: 'Fri 4', v: 8730 }, { d: 'Sat 5', v: 9910 },
-    { d: 'Sun 6', v: 8240 }, { d: 'Mon 7', v: 5020 }, { d: 'Tue 8', v: 6842.30 }
+    { d: 'Wed 2', date: '2026-12-02', v: 5480 }, { d: 'Thu 3', date: '2026-12-03', v: 6120 },
+    { d: 'Fri 4', date: '2026-12-04', v: 8730 }, { d: 'Sat 5', date: '2026-12-05', v: 9910 },
+    { d: 'Sun 6', date: '2026-12-06', v: 8240 }, { d: 'Mon 7', date: '2026-12-07', v: 5020 },
+    { d: 'Tue 8', date: '2026-12-08', v: 6842.30 }
   ],
 
   // ---- reconciliation: today's table bills at SS15 ----
@@ -123,13 +126,13 @@ window.JS_MDATA = {
     { id: 'o4', table: 'Table 11', type: 'Price mismatch', detail: 'Kailan billed at RM14.00; menu price RM16.00', value: 2.00, sev: 'grey' }
   ],
   labour: [
-    { day: 'Mon', sales: 5020, hours: 96,  cost: 1730 },
-    { day: 'Tue', sales: 5350, hours: 92,  cost: 1650 },
-    { day: 'Wed', sales: 5480, hours: 92,  cost: 1650 },
-    { day: 'Thu', sales: 6120, hours: 96,  cost: 1720 },
-    { day: 'Fri', sales: 8730, hours: 118, cost: 2160 },
-    { day: 'Sat', sales: 9910, hours: 122, cost: 2290 },
-    { day: 'Sun', sales: 8240, hours: 116, cost: 2120 }
+    { day: 'Mon', date: '2026-11-30', sales: 5020, hours: 96,  cost: 1730 },
+    { day: 'Tue', date: '2026-12-01', sales: 5350, hours: 92,  cost: 1650 },
+    { day: 'Wed', date: '2026-12-02', sales: 5480, hours: 92,  cost: 1650 },
+    { day: 'Thu', date: '2026-12-03', sales: 6120, hours: 96,  cost: 1720 },
+    { day: 'Fri', date: '2026-12-04', sales: 8730, hours: 118, cost: 2160 },
+    { day: 'Sat', date: '2026-12-05', sales: 9910, hours: 122, cost: 2290 },
+    { day: 'Sun', date: '2026-12-06', sales: 8240, hours: 116, cost: 2120 }
   ],
   feedback: [
     { name: 'Mei Ling T.', rating: 5, date: '6 Dec', outlet: 'Bangsar', text: 'Splitting the bill took one minute. Salted egg prawns were excellent.', tags: ['Bill splitting', 'Food'] },

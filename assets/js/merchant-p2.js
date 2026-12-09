@@ -23,9 +23,9 @@
       var s = c.st().setup || { step: 0 };
       var m = c.m, step = s.step || 0;
       if (m.setupDone && !s.redo) {
-        return '<div class="card"><div class="row"><div class="icon ok">✓</div><div class="grow"><h3 style="margin:0">Setup complete</h3><div class="small muted">POS sales, payment status feed and bank balances are connected (simulated).</div></div>' +
+        return '<div class="card"><div class="row"><div class="icon ok">✓</div><div class="grow"><h3 style="margin:0">Sample setup loaded</h3><div class="small muted">Demo records only; no live POS, payment-status or bank connection is active.</div></div>' +
           '<button class="btn btn-outline btn-sm" data-redo>Run setup again</button></div></div>' +
-          '<div class="grid grid-3 mt-2">' + [['POS sales', 'Connected · read-only', 'ok'], ['Payment status feed', 'Connected · read-only', 'ok'], ['Bank balance', 'SS15 connected · Bangsar ' + (c.st().bangsarBank ? 'uploaded' : 'missing'), c.st().bangsarBank ? 'ok' : 'warn']].map(function (x) {
+          '<div class="grid grid-3 mt-2">' + [['Sales data', 'Sample import · no POS link', 'ok'], ['Payment status', 'Simulated · no live feed', 'warn'], ['Bank balance', 'SS15 sample · Bangsar ' + (c.st().bangsarBank ? 'uploaded' : 'missing'), c.st().bangsarBank ? 'ok' : 'warn']].map(function (x) {
             return '<div class="card"><span class="badge ' + x[2] + '">' + x[1] + '</span><h3 class="mt-1">' + x[0] + '</h3></div>';
           }).join('') + '</div>' + '<p class="mt-2"><a class="btn btn-primary" href="dashboard.html">Go to dashboard</a></p>';
       }
@@ -40,15 +40,15 @@
       } else if (step === 1) {
         var noPos = m.pos === 'no';
         body = '<h3>Where do your sales come from?</h3>' +
-          (s.pos ? '<div class="alert ok"><span class="alert-ico">✓</span><div><b>' + (s.pos === 'standalone' ? 'JomSplit standalone billing turned on' : 'POS connected (simulated)') + '.</b> ' + (s.pos === 'standalone' ? 'Print a DuitNow QR for each table; diners pay you directly.' : '12,480 past bills imported (sample data).') + '</div></div>'
-            : '<div class="grid grid-2"><button class="pick' + (noPos ? '' : ' on') + '" data-pos="pos" style="display:block;text-align:left"><b>Connect my cloud POS</b><div class="small muted">Read-only. Bills, items and tables sync automatically.</div></button>' +
-              '<button class="pick' + (noPos ? ' on' : '') + '" data-pos="standalone" style="display:block;text-align:left"><b>No compatible POS</b><div class="small muted">Use JomSplit standalone billing + DuitNow QR, and the daily closing OCR.</div></button></div><div id="pos-msg"></div>');
+          (s.pos ? '<div class="alert ok"><span class="alert-ico">✓</span><div><b>' + (s.pos === 'standalone' ? 'MVP standalone billing selected' : 'Cloud POS demo option selected') + '.</b> ' + (s.pos === 'standalone' ? 'Create JomSplit table bills, use DuitNow QR and upload daily sales/closing files.' : 'This simulated connector is future scope and excluded from the current launch cost case.') + '</div></div>'
+            : '<div class="grid grid-2"><button class="pick' + (noPos ? '' : ' on') + '" data-pos="pos" style="display:block;text-align:left"><b>Cloud POS integration (future scope)</b><div class="small muted">Demo only; excluded from the launch cost case until partner access, fees and maintenance are confirmed.</div></button>' +
+              '<button class="pick' + (noPos ? ' on' : '') + '" data-pos="standalone" style="display:block;text-align:left"><b>MVP: no direct POS connection</b><div class="small muted">Use JomSplit standalone table bills, uploaded sales/closing files and DuitNow QR.</div></button></div><div id="pos-msg"></div>');
       } else if (step === 2) {
-        body = '<h3>Payment status feed</h3><p class="muted small">JomSplit reads whether each diner payment succeeded, failed or was refunded, so it can match payments to bills. <b>It cannot move money.</b> Money goes from the payment provider straight to your bank.</p>' +
-          (s.feed ? '<div class="alert ok"><span class="alert-ico">✓</span><div><b>Status feed connected (simulated).</b> Card, e-wallet and DuitNow QR statuses for both outlets.</div></div>'
-            : '<label class="check"><input type="checkbox" name="feedok"> <span>I allow read-only access to payment statuses and settlement reports for my outlets.</span></label><button class="btn btn-outline" data-feed>Connect status feed (simulated)</button><div id="feed-msg"></div>');
+        body = '<h3>Payment status feed</h3><p class="muted small">JomSplit reads whether each diner payment succeeded, failed or was refunded, so it can match payments to bills. <b>It cannot move money.</b> Money goes from the payment provider straight to your bank. This demo feed is simulated; the RM3 Billplz assumption covers subscription collection, not merchant payment-status integration or MDR.</p>' +
+          (s.feed ? '<div class="alert ok"><span class="alert-ico">✓</span><div><b>Sample payment statuses loaded (simulated).</b> Card, e-wallet and DuitNow QR statuses for both outlets; no live provider connection.</div></div>'
+          : '<label class="check"><input type="checkbox" name="feedok"> <span>I understand payment statuses and settlement reports are simulated here; a live provider connection needs separate approval and costing.</span></label><button class="btn btn-outline" data-feed>Load sample status feed</button><div id="feed-msg"></div>');
       } else if (step === 3) {
-        body = '<h3>Starting bank balance</h3><p class="muted small">The forecast starts from today’s real bank balance. Upload last month’s statement or connect read-only access.</p>' +
+        body = '<h3>Starting bank balance</h3><p class="muted small">This prototype uses a sample opening balance. For the MVP, upload a bank statement; a live bank feed is not included in the stated cost base and needs separate validation.</p>' +
           '<div class="list">' + Object.keys(M.outlets).map(function (id) {
             var ok = id === 'ss15' ? !!s.bank : !!c.st().bangsarBank;
             return '<div class="list-row" style="cursor:default"><div class="grow"><div class="title">' + esc(M.outlets[id].name) + '</div><div class="sub">' + (ok ? 'Statement uploaded · balance ' + JSM.rm0(M.outlets[id].opening) + ' (sample)' : 'November statement needed') + '</div></div>' +
@@ -57,13 +57,13 @@
       } else {
         body = '<h3>Reserve and alerts</h3><div class="grid grid-2" style="gap:12px">' +
           '<label class="field"><span>Minimum cash reserve, SS15 (RM)</span><input type="number" name="reserve" value="' + (s.reserve || 15000) + '"></label>' +
-          '<label class="field"><span>Alert me by</span><select><option>In-app and email</option><option>In-app and SMS</option><option>In-app only</option></select></label></div>' +
-          '<p class="small muted">We alert you when any forecast range is expected to drop below this reserve, with enough time to act.</p>';
+          '<label class="field"><span>Alert me by</span><select><option>In-app and email</option><option>In-app only</option></select></label></div>' +
+          '<p class="small muted">We alert you when a forecast case falls below this reserve. Email uses the budgeted Resend service; SMS is not in the current cost assumptions.</p>';
       }
       return '<div class="card">' + bar + body +
         '<div class="row between mt-3"><button class="btn btn-ghost" data-back' + (step === 0 ? ' disabled' : '') + '>Back</button>' +
         '<button class="btn btn-primary" data-next>' + (step === STEPS.length - 1 ? 'Finish setup' : 'Continue') + '</button></div></div>' +
-        '<p class="hint mt-1">Every connection here is simulated. In a real launch, integrations need each partner’s agreement and the restaurant’s permission.</p>';
+        '<p class="hint mt-1">All integrations shown are simulated. The launch base case uses uploads and standalone billing; live connectors require partner permission and separately validated costs.</p>';
     },
     bind: function (c) {
       function s() { return c.st().setup || { step: 0 }; }
@@ -72,14 +72,14 @@
       $$('[data-pos]').forEach(function (b) {
         b.addEventListener('click', function () {
           var v = b.getAttribute('data-pos');
-          $('#pos-msg').innerHTML = spin(v === 'pos' ? 'Connecting to your POS… (simulated)' : 'Turning on standalone billing…');
+          $('#pos-msg').innerHTML = spin(v === 'pos' ? 'Selecting the future-scope POS demo option…' : 'Selecting MVP standalone billing…');
           setTimeout(function () { save(function (x) { x.pos = v; }); c.rerender(); }, 1200);
         });
       });
       var feed = $('[data-feed]');
       if (feed) feed.addEventListener('click', function () {
-        if (!$('[name="feedok"]').checked) { JS.toast('Please tick the permission box first'); return; }
-        $('#feed-msg').innerHTML = spin('Connecting read-only status feed… (simulated)');
+        if (!$('[name="feedok"]').checked) { JS.toast('Please confirm the sample-data note first'); return; }
+        $('#feed-msg').innerHTML = spin('Loading sample status records…');
         setTimeout(function () { save(function (x) { x.feed = true; }); c.rerender(); }, 1200);
       });
       $$('[data-bank]').forEach(function (b) {
@@ -129,15 +129,15 @@
       '<text x="120" y="' + (y + 12) + '" text-anchor="middle">*** END OF DAY ***</text></g></svg>';
   }
   P['daily-closing'] = {
-    title: 'Daily closing (OCR)', sub: 'Photograph the end-of-day report; we read it and check it against POS and payments',
+    title: 'Daily closing (OCR)', sub: 'Sample data as of 8 Dec 2026 · upload an end-of-day report to compare reported sales and payments',
     html: function (c) {
       var s = c.st(), C = M.closing;
       var phase = store.get('mclosePhase', 'upload');
       var done = (s.closings || []);
-      var history = '<div class="card mt-2"><h3>Uploaded reports · SS15</h3><table class="table"><thead><tr><th>Date</th><th>Report</th><th>Uploaded</th><th>Check</th></tr></thead><tbody>' +
+      var history = '<div class="card mt-2"><h3>Uploaded reports · SS15</h3><div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Report</th><th>Uploaded</th><th>Check</th></tr></thead><tbody>' +
         done.map(function (d) { return '<tr><td>7 Dec 2026</td><td>' + esc(d.reportNo) + '</td><td>' + esc(d.time) + '</td><td>' + (d.cashDiff ? '<span class="badge warn">Cash ' + rm(d.cashDiff) + '</span>' : '<span class="badge ok">Matched</span>') + '</td></tr>'; }).join('') +
         '<tr><td>6 Dec 2026</td><td>Z-0340</td><td>6 Dec, 11:48 pm</td><td><span class="badge ok">Matched</span></td></tr>' +
-        '<tr><td>5 Dec 2026</td><td>Z-0339</td><td>6 Dec, 12:05 am</td><td><span class="badge ok">Matched</span></td></tr></tbody></table></div>';
+        '<tr><td>5 Dec 2026</td><td>Z-0339</td><td>6 Dec, 12:05 am</td><td><span class="badge ok">Matched</span></td></tr></tbody></table></div></div>';
 
       if (phase === 'upload') {
         return '<div class="split-2"><div class="card"><h3>Upload yesterday’s closing report</h3>' +
@@ -145,7 +145,7 @@
           '<input id="z-file" type="file" accept="image/*,.pdf" class="hidden"></label>' +
           '<button class="btn btn-primary btn-block mt-2" data-sample>Use the sample report (SS15 · 7 Dec · ' + C.reportNo + ')</button>' +
           '<p class="hint mt-1">Text recognition (OCR) is simulated: any upload returns the sample report’s figures.</p></div>' +
-          '<div class="card soft"><h3>Why upload it?</h3><ul class="small" style="padding-left:18px;line-height:1.8;margin:0"><li>Fills gaps for restaurants without a compatible POS</li><li>Catches cash shortages and missing sales the same morning</li><li>Keeps the forecast’s data <b>Complete</b></li><li>Blocks double uploads so sales are never counted twice</li></ul></div></div>' + history;
+          '<div class="card soft"><h3>Why upload it?</h3><ul class="small" style="padding-left:18px;line-height:1.8;margin:0"><li>Adds an observed daily datapoint when sales are entered from files or standalone billing</li><li>Catches cash shortages and missing sales the same morning</li><li>Reduces uncertainty for that day; estimated supplier costs may still keep readiness at Estimated</li><li>Blocks double uploads so sales are never counted twice</li></ul></div></div>' + history;
       }
       if (phase === 'scanning') {
         return '<div class="split-2"><div class="card"><div style="position:relative">' + zReportSVG() + '<div class="scan-line" style="position:absolute;left:10%;right:10%;height:3px;background:var(--baby);box-shadow:0 0 18px var(--baby);animation:scan 1.2s ease-in-out infinite alternate"></div></div>' +
@@ -161,14 +161,14 @@
       var rowsH = C.lines.map(function (l, i) {
         var val = l.k === 'Cash' ? cash : l.v;
         var low = l.conf < 90;
-        var check = l.pos == null ? '' : Math.abs(val - l.pos) < 0.005 ? '<span class="badge ok">= POS</span>' : '<span class="badge bad">POS ' + rm(l.pos) + ' · diff ' + rm(val - l.pos) + '</span>';
+        var check = l.pos == null ? '' : Math.abs(val - l.pos) < 0.005 ? '<span class="badge ok">= source</span>' : '<span class="badge bad">Source ' + rm(l.pos) + ' · diff ' + rm(val - l.pos) + '</span>';
         return '<tr' + (low ? ' style="background:var(--warn-bg)"' : '') + '><td>' + esc(l.k) + '</td><td class="num">' + (l.k === 'Cash' ? '<input type="number" step="0.01" data-cash value="' + val.toFixed(2) + '" style="width:120px;padding:6px 8px;text-align:right">' : (l.count ? l.v : rm(l.v))) + '</td>' +
           '<td><span class="badge ' + (low ? 'warn' : 'ok') + '">' + l.conf + '%' + (low ? ' · please check' : '') + '</span></td><td>' + check + '</td></tr>';
       }).join('');
       var diff = Math.round((cash - C.lines[3].pos) * 100) / 100;
       return '<div class="split-2"><div class="card" style="padding:0"><div style="padding:16px 18px 0"><h3>Extracted figures · ' + C.reportNo + ' · SS15 · 7 Dec</h3><p class="small muted">Low-confidence lines are highlighted. Fix anything that looks wrong.</p></div>' +
-        '<table class="table"><thead><tr><th>Line</th><th class="num">Value</th><th>OCR confidence</th><th>Check vs POS</th></tr></thead><tbody>' + rowsH + '</tbody></table>' +
-        '<div style="padding:14px 18px">' + (Math.abs(diff) >= 0.005 ? '<div class="alert warn mb-2"><span class="alert-ico">⚠️</span><div><b>Cash ' + (diff < 0 ? 'short' : 'over') + ' by ' + rm(Math.abs(diff)) + '</b> compared with POS cash sales. Check the till count and any cash refunds before confirming.</div></div>' : '<div class="alert ok mb-2"><span class="alert-ico">✓</span><div>All payment totals match POS.</div></div>') +
+        '<div class="table-wrap"><table class="table"><thead><tr><th>Line</th><th class="num">Value</th><th>OCR confidence</th><th>Check vs source</th></tr></thead><tbody>' + rowsH + '</tbody></table></div>' +
+        '<div style="padding:14px 18px">' + (Math.abs(diff) >= 0.005 ? '<div class="alert warn mb-2"><span class="alert-ico">⚠️</span><div><b>Cash ' + (diff < 0 ? 'short' : 'over') + ' by ' + rm(Math.abs(diff)) + '</b> compared with the source cash figure. Check the till count and any cash refunds before confirming.</div></div>' : '<div class="alert ok mb-2"><span class="alert-ico">✓</span><div>All payment totals match the source report.</div></div>') +
         '<div class="row"><button class="btn btn-primary" data-confirm-close>Confirm and save</button><button class="btn btn-ghost" data-cancel>Cancel</button></div></div></div>' +
         '<div class="card">' + zReportSVG() + '<p class="hint center mt-1">Sample report (fictional)</p></div></div>';
     },
@@ -215,7 +215,7 @@
       };
       var lower = function (a, b) { return a === b ? '' : '<span class="badge ' + (a < b ? 'ok' : 'warn') + '">' + (a < b ? 'SS15 better' : 'Bangsar better') + '</span>'; };
       var higher = function (a, b) { return a === b ? '' : '<span class="badge ' + (a > b ? 'ok' : 'warn') + '">' + (a > b ? 'SS15 better' : 'Bangsar better') + '</span>'; };
-      return '<div class="card" style="padding:0"><table class="table"><thead><tr><th>November 2026</th><th class="num">SS15 Subang</th><th class="num">Bangsar</th><th></th></tr></thead><tbody>' +
+      return '<div class="card" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>November 2026</th><th class="num">SS15 Subang</th><th class="num">Bangsar</th><th></th></tr></thead><tbody>' +
         row('Sales', function (s) { return { v: s.sales, t: JSM.rm0(s.sales) }; }, higher) +
         row('Covers', function (s) { return { v: s.covers, t: s.covers.toLocaleString() }; }, higher) +
         row('Average spend per cover', function (s) { return { v: s.avgBill, t: rm(s.avgBill) }; }, higher) +
@@ -224,8 +224,8 @@
         row('Failed payments (share of bills)', function (s) { return { v: s.failedPay, t: s.failedPay + '%' }; }, lower) +
         '<tr><td>Data readiness</td><td class="num">' + JSM.readyBadge(JSM.readiness('ss15')) + '</td><td class="num">' + JSM.readyBadge(JSM.readiness('bangsar')) + '</td><td><a href="readiness.html">Details</a></td></tr>' +
         '<tr><td>Subscription</td><td class="num">RM99 / month</td><td class="num">RM99 / month</td><td class="small muted">illustrative · all core features</td></tr>' +
-        '</tbody></table></div>' +
-        '<div class="split-2 mt-2"><div class="card"><h3>Sales by outlet</h3>' + JSM.barChart(S.map(function (s) { return { label: M.outlets[s.id].name, value: s.sales }; }), { h: 220, aria: 'Sales by outlet' }) + '</div>' +
+        '</tbody></table></div></div>' +
+        '<div class="split-2 mt-2"><div class="card"><h3>Sales by outlet</h3>' + JSM.barChart(S.map(function (s) { return { label: M.outlets[s.id].name, value: s.sales }; }), { period: 'November 2026', seriesName: 'Sales', h: 220, aria: 'Sales by outlet' }) + '</div>' +
         '<div class="ai-box"><div class="row between"><b>' + JSM.IC.spark.replace('width="18"', 'width="16"') + ' What stands out</b><span class="badge sim">simulated</span></div><ul class="mt-1">' +
         '<li>Bangsar’s <b>food cost is 2.7 points higher</b>. Compare portion sizes and wastage for the top 5 dishes.</li>' +
         '<li>Bangsar has <b>more failed payments</b>; most are e-wallet timeouts at peak hours. Suggest DuitNow QR at the table.</li>' +
@@ -240,17 +240,18 @@
   // =========================================================
   function sources(id, s) {
     var b = id === 'bangsar';
+    var hasClosing = id === 'ss15' && (s.closings || []).length > 0;
     return [
-      { k: 'POS sales & bills', ess: true, st: 'Complete', note: 'Synced every 5 min (simulated)' },
-      { k: 'Payment status feed', ess: true, st: 'Complete', note: 'Card, e-wallet, DuitNow QR' },
-      { k: 'Bank statement / balance', ess: true, st: b && !s.bangsarBank ? 'Incomplete' : 'Complete', note: b && !s.bangsarBank ? 'November statement missing' : 'Up to 7 Dec', upload: b && !s.bangsarBank },
-      { k: 'Supplier invoices', ess: false, st: b ? 'Estimated' : 'Complete', note: b ? 'Estimated from a 3-month average' : 'Uploaded via closing OCR' },
+      { k: 'Sales & bill data', ess: true, st: 'Complete', note: 'Sample records through 8 Dec 2026; no live POS sync' },
+      { k: 'Payment status feed', ess: true, st: 'Complete', note: 'Simulated statuses; live provider feed and fees not confirmed' },
+      { k: 'Bank statement / balance', ess: true, st: b && !s.bangsarBank ? 'Incomplete' : 'Complete', note: b ? (s.bangsarBank ? 'November sample statement uploaded; balance is illustrative' : 'November statement missing') : 'Sample opening balance as of 8 Dec; no live bank feed', upload: b && !s.bangsarBank },
+      { k: 'Supplier invoices', ess: false, st: 'Estimated', note: b ? 'Estimated from a 3-month average' : 'Forecast uses 34% of prior-week sales; invoices not imported' },
       { k: 'Payroll schedule', ess: false, st: 'Complete', note: 'Paid on the 24th' },
-      { k: 'Daily closing reports', ess: false, st: 'Complete', note: id === 'ss15' && !(s.closings || []).length ? 'POS data complete · 7 Dec report not uploaded yet' : 'Up to date', link: id === 'ss15' && !(s.closings || []).length }
+      { k: 'Daily closing reports', ess: false, st: hasClosing ? 'Complete' : 'Estimated', note: hasClosing ? 'Sample 7 Dec report uploaded' : 'No closing report loaded; sample sales remain in use', link: id === 'ss15' && !hasClosing }
     ];
   }
   P.readiness = {
-    title: 'Data readiness', sub: 'Is there enough good data to trust the forecast? Complete, Estimated or Incomplete.',
+    title: 'Data readiness', sub: 'Static sample snapshot as of 8 Dec 2026 · no live feeds; Complete, Estimated or Incomplete.',
     html: function (c) {
       var s = c.st();
       return '<div class="alert info mb-2"><span class="alert-ico">ℹ️</span><div><b>Data readiness is not a credit score.</b> It only tells you how complete your data is for the Financial Assistant. It is not shared with banks or lenders.</div></div>' +
@@ -279,7 +280,7 @@
   // MONTHLY MERCHANT VALUE REPORT
   // =========================================================
   P['value-report'] = {
-    title: 'Monthly Merchant Value Report', sub: 'What JomSplit did for Dragon One Dining during the trial (preview at day 18 of 30)',
+    title: 'Monthly Merchant Value Report', sub: 'Illustrative report for Dragon One Dining · sample data at trial day 18 of 30',
     html: function (c) {
       var short = (window.MP1 ? MP1.settlementRows() : []).filter(function (r) { return r.status === 'short'; }).reduce(function (a, r) { return a - r.diff; }, 0);
       var camp = M.campaigns[0], voucher = roi(camp);
@@ -288,26 +289,26 @@
       var timeSavedValue = 12.5 * 30;
       var estimatedTotal = timeSavedValue + voucher.net;
       var outlets = c.m.outlets || 2, cost = 99 * outlets;
-      return '<div class="hero-card"><div class="row between"><div><div class="label">Actual financial benefits · 21 Nov – 8 Dec 2026</div><div class="big">' + JSM.rm0(actualTotal) + '</div>' +
-        '<div class="sub">Reported recoveries only. Estimated benefits and operational improvements are shown separately; duplicate-payment refunds are excluded.</div></div>' +
+      return '<div class="hero-card"><div class="row between"><div><div class="label">Reported recoveries · simulated sample · 21 Nov–8 Dec 2026</div><div class="big">' + JSM.rm0(actualTotal) + '</div>' +
+        '<div class="sub">Demo-recorded recoveries only; not independently verified. Estimated benefits and operational improvements are separate. Duplicate-payment refunds are excluded.</div></div>' +
         '<div class="row"><button class="btn btn-light" onclick="window.print()">Print / save as PDF</button><a class="btn btn-light" href="subscription.html">Subscribe</a></div></div></div>' +
         '<div class="grid grid-2 mt-2" style="align-items:start">' +
-        '<div class="card"><h3>Actual financial benefits</h3><div class="table-wrap"><table class="table"><thead><tr><th>Recovered value</th><th class="num">Amount</th></tr></thead><tbody>' +
+        '<div class="card"><h3>Reported financial recoveries (sample)</h3><div class="table-wrap"><table class="table"><thead><tr><th>Recovered value</th><th class="num">Amount</th></tr></thead><tbody>' +
         actual.map(function (i) { return '<tr><td><b>' + esc(i.k) + '</b><div class="small muted">' + esc(i.d) + '</div></td><td class="num">' + rm(i.v) + '</td></tr>'; }).join('') +
-        '<tr class="total"><td>Total actual benefits</td><td class="num">' + rm(actualTotal) + '</td></tr></tbody></table></div></div>' +
-        '<div class="card"><h3>Estimated financial benefits</h3><div class="table-wrap"><table class="table"><thead><tr><th>Estimated value source</th><th class="num">Amount</th></tr></thead><tbody>' +
-        '<tr><td><b>Reconciliation time saved</b><div class="small muted">12.5 staff hours × RM30/hour</div></td><td class="num">' + rm(timeSavedValue) + '</td></tr>' +
-        '<tr><td><b>DRAGON10 incremental gross profit</b><div class="small muted">Before voucher costs · estimated</div></td><td class="num">' + rm(voucher.gross) + '</td></tr>' +
+        '<tr class="total"><td>Total reported recoveries</td><td class="num">' + rm(actualTotal) + '</td></tr></tbody></table></div></div>' +
+        '<div class="card"><h3>Estimated benefits (not realized cash)</h3><div class="table-wrap"><table class="table"><thead><tr><th>Estimated value source</th><th class="num">Amount</th></tr></thead><tbody>' +
+        '<tr><td><b>Reconciliation capacity value</b><div class="small muted">12.5 hours × RM30/hour; non-cash unless payroll cost is reduced</div></td><td class="num">' + rm(timeSavedValue) + '</td></tr>' +
+        '<tr><td><b>DRAGON10 incremental gross profit</b><div class="small muted">' + rm(camp.sales, { dp: 0 }) + ' × ' + camp.incrementalPct + '% new visits × ' + camp.margin + '% margin; before voucher costs</div></td><td class="num">' + rm(voucher.gross) + '</td></tr>' +
         '<tr><td><b>DRAGON10 voucher cost</b></td><td class="num">−' + rm(camp.cost) + '</td></tr>' +
         '<tr><td><b>DRAGON10 net incremental profit</b><div class="small muted">Gross profit less voucher cost · estimated</div></td><td class="num">' + rm(voucher.net) + '</td></tr>' +
-        '<tr class="total"><td>Total estimated benefits<br><span class="small muted">Time saved + net incremental voucher profit</span></td><td class="num">' + rm(estimatedTotal) + '</td></tr></tbody></table></div>' +
+        '<tr class="total"><td>Total estimated benefits<br><span class="small muted">Capacity value + net voucher profit; not booked cash</span></td><td class="num">' + rm(estimatedTotal) + '</td></tr></tbody></table></div>' +
         '<p class="small muted mt-1">For ' + outlets + ' outlets, the illustrative subscription is ' + JSM.rm0(cost) + '/month. Actual and estimated benefits are not combined.</p></div></div>' +
         '<div class="card mt-2"><h3>Operational improvements (not counted as financial gains)</h3><ul class="small" style="padding-left:18px;line-height:1.9;margin:0">' +
-        '<li><b>Duplicate payments:</b> 2 duplicate charges totaling RM128.20 were flagged. Provider refunds reverse duplicate charges; this amount is excluded from financial benefits.</li>' +
-        '<li><b>Short settlement:</b> ' + JSM.rm0(short) + ' identified on the 6 Dec e-wallet batch and raised with the provider; not counted as recovered until resolved.</li>' +
+        '<li><b>Duplicate payment:</b> one RM64.10 bill was charged twice (RM128.20 paid); the RM64.10 duplicate excess is pending refund and is not a financial gain.</li>' +
+        '<li><b>Short settlement:</b> ' + rm(short) + ' identified on the 6 Dec e-wallet batch and raised with the provider; not counted as recovered until resolved.</li>' +
         '<li>2 reserve alerts raised <b>16 days before</b> the payroll dip on 24 Dec</li><li>Forecast error (WAPE) <b>' + (JSForecast.wape(M.forecast.history.actual, M.forecast.history.forecast) * 100).toFixed(1) + '%</b> over 4 weeks</li>' +
         '<li>1,284 group bills split and matched automatically</li><li>Average time to settle a group bill: <b>3 min</b> (was ~11 min, est.)</li><li>4 verified diner reviews received</li></ul></div>' +
-        '<div class="card soft mt-2"><b>How we estimate value</b><p class="small muted" style="margin:6px 0 0">Voucher gross profit is sales attributed to estimated new visits × gross margin. Net incremental profit subtracts restaurant-funded voucher costs. Voucher ROI and this report use net incremental profit. Time saved is estimated at RM30 per staff hour. Operational improvements and duplicate-payment reversals are not treated as financial gains.</p></div>' +
+        '<div class="card soft mt-2"><b>How we estimate value</b><p class="small muted" style="margin:6px 0 0">DRAGON10 gross incremental profit = campaign sales × estimated new-visit share × gross margin; net incremental profit subtracts restaurant-funded voucher costs. Voucher ROI and this report use net incremental profit. Staff time is valued at RM30/hour as non-cash capacity, not realized savings. The campaign attribution and margin are assumptions. Operational improvements and duplicate-payment reversals are not financial gains.</p></div>' +
         '<div class="card mt-2 row between"><div><b>Your trial ends in ' + JSM.trialLeft(c.m) + ' days.</b><div class="small muted">The full report arrives on day 30. Then choose to subscribe, or simply stop. No card was taken.</div></div><a class="btn btn-primary" href="subscription.html">See plan</a></div>' + ILLUS;
     }
   };
