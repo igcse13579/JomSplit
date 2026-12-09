@@ -517,6 +517,17 @@ table.table { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .outlet-pick { display: flex; align-items: center; gap: 8px; }
 .outlet-pick select { width: auto; padding: 8px 12px; font-size: .86rem; }
 .chart { width: 100%; height: auto; display: block; }
+.interactive-chart { touch-action: pan-y; }
+.chart-hit-area { fill: transparent; cursor: crosshair; }
+.chart-hit-area:focus { outline: none; stroke: var(--niagara-700); stroke-opacity: .3; stroke-width: 2; }
+.chart-crosshair { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
+.chart-hover-dot { stroke: #fff; stroke-width: 2; pointer-events: none; }
+.chart-reserve-breach { fill: #c0392b; stroke: #fff; stroke-width: 1.5; }
+.chart-tooltip rect { fill: #fff; stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 3px 8px rgba(0,0,0,.2)); }
+.chart-tooltip text { font-family: var(--font); font-size: 11px; fill: var(--navy); }
+.chart-tooltip .chart-tooltip-date { font-weight: 700; }
+.chart-tooltip .chart-tooltip-series { fill: var(--ink-2); }
+.chart-tooltip .chart-tooltip-shortfall { fill: #a22d24; font-weight: 600; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .78rem; color: var(--ink-2); margin-top: 8px; }
 .legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
 .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }

@@ -71,7 +71,7 @@
   function currentOutlet() { return store.get('moutlet', 'ss15'); }
 
   // ---------- SVG charts ----------
-  // series: [{ values:[], color, dash, width, fill }]; opts: { labels:[], ref:{value,label}, h, money, band:{lo:[],hi:[]} }
+  // series: [{ values:[], color, dash, width, fill, name }]; opts: { labels:[], dates:[], ref:{value,label}, h, money, band:{lo:[],hi:[]} }
   function lineChart(series, opts) {
     opts = opts || {};
     var W = opts.w || 640, H = opts.h || 260, padL = 60, padR = 14, padT = 14, padB = 30;
@@ -111,6 +111,17 @@
       var pts = s.values.map(function (v, i) { return x(i).toFixed(1) + ',' + y(v).toFixed(1); }).join(' ');
       g += '<polyline points="' + pts + '" fill="none" stroke="' + s.color + '" stroke-width="' + (s.width || 2.4) + '"' + (s.dash ? ' stroke-dasharray="' + s.dash + '"' : '') + ' stroke-linejoin="round"/>';
     });
+    // reserve breaches
+    if (opts.ref) {
+      series.forEach(function (s, si) {
+        s.values.forEach(function (v, i) {
+          if (v >= opts.ref.value) return;
+          var date = (opts.dates || [])[i] || (opts.labels || [])[i] || '';
+          var title = (s.name || 'Series ' + (si + 1)) + ' · ' + date + ' · reserve shortfall ' + rm(opts.ref.value - v);
+          g += '<circle class="chart-reserve-breach" cx="' + x(i) + '" cy="' + y(v) + '" r="3.5"><title>' + esc(title) + '</title></circle>';
+        });
+      });
+    }
     // markers
     (opts.marks || []).forEach(function (mk) {
       g += '<circle cx="' + x(mk.i) + '" cy="' + y(mk.v) + '" r="5" fill="' + (mk.color || '#c0392b') + '" stroke="#fff" stroke-width="2"/>';
@@ -125,7 +136,113 @@
       if (last && i % every && i % every < every * 0.6) return; // too close to the previous label
       g += '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12.5" fill="#8aa0ad">' + esc(l) + '</text>';
     });
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart" role="img" aria-label="' + esc(opts.aria || 'Chart') + '">' + g + '</svg>';
+    var tooltipWidth = 250, tooltipHeight = 32 + series.length * 19 + (opts.ref ? 19 : 0);
+    var dates = opts.dates || labels;
+    var interaction = '<rect class="chart-hit-area" x="' + padL + '" y="' + padT + '" width="' + (W - padL - padR) + '" height="' + (H - padT - padB) +
+      '" tabindex="0" role="slider" aria-label="Explore chart values with arrow keys" aria-valuemin="0" aria-valuemax="' + (n - 1) + '" aria-valuenow="0" aria-valuetext="Use arrow keys to inspect chart values"' +
+      ' data-left="' + padL + '" data-right="' + (W - padR) + '" data-top="' + padT + '" data-bottom="' + (H - padB) + '" data-count="' + n +
+      '" data-min="' + min + '" data-span="' + span +
+      '" data-values="' + esc(JSON.stringify(series.map(function (s) { return s.values; }))) + '" data-dates="' + esc(JSON.stringify(dates)) + '"' +
+      (opts.ref ? ' data-reserve="' + opts.ref.value + '"' : '') + '></rect>' +
+      '<line class="chart-crosshair" x1="' + padL + '" x2="' + padL + '" y1="' + padT + '" y2="' + (H - padB) + '" visibility="hidden"></line>' +
+      '<g class="chart-hover-dots" pointer-events="none" visibility="hidden">' + series.map(function (s, i) {
+        return '<circle class="chart-hover-dot" data-hover-series="' + i + '" cx="' + padL + '" cy="' + padT + '" r="4" fill="' + esc(s.color || '#3e6a85') + '"></circle>';
+      }).join('') + '</g>' +
+      '<g class="chart-tooltip" pointer-events="none" visibility="hidden"><rect width="' + tooltipWidth + '" height="' + tooltipHeight + '" rx="7"></rect>' +
+      '<text class="chart-tooltip-date" x="10" y="19"></text>' +
+      series.map(function (s, i) {
+        var yy = 38 + i * 19;
+        return '<text class="chart-tooltip-series" x="10" y="' + yy + '">' + esc(s.name || 'Series ' + (i + 1)) + '</text>' +
+          '<text class="chart-tooltip-value" x="' + (tooltipWidth - 10) + '" y="' + yy + '" text-anchor="end" data-tooltip-series="' + i + '"></text>';
+      }).join('') +
+      (opts.ref ? '<text class="chart-tooltip-shortfall" x="10" y="' + (38 + series.length * 19) + '"></text>' : '') + '</g>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart interactive-chart" role="img" aria-label="' + esc(opts.aria || 'Chart') + '">' + g + interaction + '</svg>';
+  }
+
+  function bindCharts(root) {
+    (root || document).querySelectorAll('svg.interactive-chart').forEach(function (chart) {
+      var hit = chart.querySelector('.chart-hit-area');
+      if (!hit || hit.getAttribute('data-bound')) return;
+      hit.setAttribute('data-bound', 'true');
+      var values = JSON.parse(hit.getAttribute('data-values'));
+      var dates = JSON.parse(hit.getAttribute('data-dates'));
+      var count = +hit.getAttribute('data-count');
+      var left = +hit.getAttribute('data-left'), right = +hit.getAttribute('data-right');
+      var top = +hit.getAttribute('data-top'), bottom = +hit.getAttribute('data-bottom');
+      var min = +hit.getAttribute('data-min'), span = +hit.getAttribute('data-span');
+      var reserve = hit.hasAttribute('data-reserve') ? +hit.getAttribute('data-reserve') : null;
+      var crosshair = chart.querySelector('.chart-crosshair');
+      var dots = chart.querySelector('.chart-hover-dots');
+      var tooltip = chart.querySelector('.chart-tooltip');
+      var tooltipWidth = +tooltip.querySelector('rect').getAttribute('width');
+      var activeIndex = 0;
+
+      function show(index) {
+        activeIndex = Math.max(0, Math.min(count - 1, index));
+        var px = left + (right - left) * (count === 1 ? 0.5 : activeIndex / (count - 1));
+        crosshair.setAttribute('x1', px);
+        crosshair.setAttribute('x2', px);
+        crosshair.setAttribute('visibility', 'visible');
+        dots.setAttribute('visibility', 'visible');
+        var shortfall = 0;
+        values.forEach(function (line, i) {
+          var dot = chart.querySelector('[data-hover-series="' + i + '"]');
+          dot.setAttribute('cx', px);
+          dot.setAttribute('cy', top + (bottom - top) * (1 - (line[activeIndex] - min) / span));
+          var valueText = chart.querySelector('[data-tooltip-series="' + i + '"]');
+          var balance = line[activeIndex];
+          valueText.textContent = rm(balance);
+          if (reserve !== null && balance < reserve) shortfall = Math.max(shortfall, reserve - balance);
+        });
+        var dateText = dates[activeIndex] || '';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateText)) {
+          var dd = JSForecast.parse(dateText);
+          dateText += ' · ' + fmtDW(dates[activeIndex]) + ' ' + dd.getFullYear();
+        }
+        tooltip.querySelector('.chart-tooltip-date').textContent = dateText;
+        var shortfallText = tooltip.querySelector('.chart-tooltip-shortfall');
+        if (shortfallText) shortfallText.textContent = shortfall ? 'Max reserve shortfall: ' + rm(shortfall) : 'No reserve breach at this date';
+        var tx = px + 12;
+        if (tx + tooltipWidth > +chart.viewBox.baseVal.width - 6) tx = px - tooltipWidth - 12;
+        tx = Math.max(4, tx);
+        tooltip.setAttribute('transform', 'translate(' + tx + ',' + (top + 4) + ')');
+        tooltip.setAttribute('visibility', 'visible');
+        hit.setAttribute('aria-valuenow', String(activeIndex));
+        hit.setAttribute('aria-valuetext', dateText + values.map(function (line, i) {
+          return '; ' + (chart.querySelector('[data-tooltip-series="' + i + '"]').previousElementSibling.textContent) + ' ' + rm(line[activeIndex]);
+        }).join(''));
+      }
+
+      function move(event) {
+        var point = chart.createSVGPoint();
+        point.x = event.clientX;
+        point.y = event.clientY;
+        var matrix = chart.getScreenCTM();
+        if (!matrix) return;
+        var local = point.matrixTransform(matrix.inverse());
+        var index = Math.round((local.x - left) / (right - left) * (count - 1));
+        show(index);
+      }
+
+      hit.addEventListener('pointermove', move);
+      hit.addEventListener('pointerleave', function () {
+        crosshair.setAttribute('visibility', 'hidden');
+        dots.setAttribute('visibility', 'hidden');
+        tooltip.setAttribute('visibility', 'hidden');
+      });
+      hit.addEventListener('focus', function () { show(activeIndex); });
+      hit.addEventListener('blur', function () {
+        crosshair.setAttribute('visibility', 'hidden');
+        dots.setAttribute('visibility', 'hidden');
+        tooltip.setAttribute('visibility', 'hidden');
+      });
+      hit.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft' || event.key === 'Home' || event.key === 'End') {
+          event.preventDefault();
+          show(event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : activeIndex + (event.key === 'ArrowRight' ? 1 : -1));
+        }
+      });
+    });
   }
 
   // bars: [{label, value, color}]; opts: {h, money, compare:[values]}
@@ -194,6 +311,7 @@
     if (!main) return;
     var y = window.scrollY;
     main.innerHTML = PAGE.html(ctx);
+    bindCharts(main);
     if (PAGE.bind) PAGE.bind(ctx);
     window.scrollTo(0, y);
   }
@@ -232,6 +350,6 @@
     if (e.target.matches('[data-outlet]')) { store.set('moutlet', e.target.value); ctx.outlet = e.target.value; renderMain(); }
   });
 
-  window.JSM = { IC: IC, auth: auth, st: st, setSt: setSt, readiness: readiness, readyBadge: readyBadge, lineChart: lineChart, barChart: barChart,
+  window.JSM = { IC: IC, auth: auth, st: st, setSt: setSt, readiness: readiness, readyBadge: readyBadge, lineChart: lineChart, barChart: barChart, bindCharts: bindCharts,
     fmtD: fmtD, fmtDW: fmtDW, rm0: rm0, trialLeft: trialLeft, currentOutlet: currentOutlet, boot: boot, NAV: NAV };
 })();

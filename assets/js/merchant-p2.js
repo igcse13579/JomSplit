@@ -282,26 +282,32 @@
     title: 'Monthly Merchant Value Report', sub: 'What JomSplit did for Dragon One Dining during the trial (preview at day 18 of 30)',
     html: function (c) {
       var short = (window.MP1 ? MP1.settlementRows() : []).filter(function (r) { return r.status === 'short'; }).reduce(function (a, r) { return a - r.diff; }, 0);
-      var camp = M.campaigns[0], vnet = camp.sales * camp.incrementalPct / 100 * camp.margin / 100 - camp.cost;
-      var items = [
-        { k: 'Reconciliation time saved', v: 12.5 * 30, d: '12.5 staff hours × RM30/hour (est.)' },
-        { k: 'Unpaid shares recovered', v: 742.30, d: '9 reminders for failed or partial group payments' },
-        { k: 'Duplicate payments caught', v: 128.20, d: '2 diners paid twice; refunded through the provider, no disputes' },
-        { k: 'Short settlement found', v: short, d: '6 Dec e-wallet batch, raised with the provider' },
-        { k: 'Voucher profit (DRAGON10)', v: vnet, d: 'Incremental gross profit minus voucher cost (est.)' }
-      ];
-      var total = items.reduce(function (a, b) { return a + b.v; }, 0);
+      var camp = M.campaigns[0], voucher = roi(camp);
+      var actual = [{ k: 'Unpaid shares recovered', v: 742.30, d: '9 reminders for failed or partial group payments' }];
+      var actualTotal = actual.reduce(function (sum, item) { return sum + item.v; }, 0);
+      var timeSavedValue = 12.5 * 30;
+      var estimatedTotal = timeSavedValue + voucher.net;
       var outlets = c.m.outlets || 2, cost = 99 * outlets;
-      return '<div class="hero-card"><div class="row between"><div><div class="label">Estimated value so far · 21 Nov – 8 Dec 2026</div><div class="big">' + JSM.rm0(total) + '</div>' +
-        '<div class="sub">vs subscription of ' + JSM.rm0(cost) + '/month for ' + outlets + ' outlets (illustrative) · about ' + Math.round(total / cost) + '× the monthly fee</div></div>' +
+      return '<div class="hero-card"><div class="row between"><div><div class="label">Actual financial benefits · 21 Nov – 8 Dec 2026</div><div class="big">' + JSM.rm0(actualTotal) + '</div>' +
+        '<div class="sub">Reported recoveries only. Estimated benefits and operational improvements are shown separately; duplicate-payment refunds are excluded.</div></div>' +
         '<div class="row"><button class="btn btn-light" onclick="window.print()">Print / save as PDF</button><a class="btn btn-light" href="subscription.html">Subscribe</a></div></div></div>' +
-        '<div class="grid grid-2 mt-2" style="align-items:start"><div class="card" style="padding:0"><table class="table"><thead><tr><th>Where the value came from</th><th class="num">Est. value</th></tr></thead><tbody>' +
-        items.map(function (i) { return '<tr><td><b>' + esc(i.k) + '</b><div class="small muted">' + esc(i.d) + '</div></td><td class="num">' + rm(i.v) + '</td></tr>'; }).join('') +
-        '<tr class="total"><td>Total (estimated)</td><td class="num">' + rm(total) + '</td></tr></tbody></table></div>' +
-        '<div><div class="card"><h3>Also this month</h3><ul class="small" style="padding-left:18px;line-height:1.9;margin:0">' +
+        '<div class="grid grid-2 mt-2" style="align-items:start">' +
+        '<div class="card"><h3>Actual financial benefits</h3><div class="table-wrap"><table class="table"><thead><tr><th>Recovered value</th><th class="num">Amount</th></tr></thead><tbody>' +
+        actual.map(function (i) { return '<tr><td><b>' + esc(i.k) + '</b><div class="small muted">' + esc(i.d) + '</div></td><td class="num">' + rm(i.v) + '</td></tr>'; }).join('') +
+        '<tr class="total"><td>Total actual benefits</td><td class="num">' + rm(actualTotal) + '</td></tr></tbody></table></div></div>' +
+        '<div class="card"><h3>Estimated financial benefits</h3><div class="table-wrap"><table class="table"><thead><tr><th>Estimated value source</th><th class="num">Amount</th></tr></thead><tbody>' +
+        '<tr><td><b>Reconciliation time saved</b><div class="small muted">12.5 staff hours × RM30/hour</div></td><td class="num">' + rm(timeSavedValue) + '</td></tr>' +
+        '<tr><td><b>DRAGON10 incremental gross profit</b><div class="small muted">Before voucher costs · estimated</div></td><td class="num">' + rm(voucher.gross) + '</td></tr>' +
+        '<tr><td><b>DRAGON10 voucher cost</b></td><td class="num">−' + rm(camp.cost) + '</td></tr>' +
+        '<tr><td><b>DRAGON10 net incremental profit</b><div class="small muted">Gross profit less voucher cost · estimated</div></td><td class="num">' + rm(voucher.net) + '</td></tr>' +
+        '<tr class="total"><td>Total estimated benefits<br><span class="small muted">Time saved + net incremental voucher profit</span></td><td class="num">' + rm(estimatedTotal) + '</td></tr></tbody></table></div>' +
+        '<p class="small muted mt-1">For ' + outlets + ' outlets, the illustrative subscription is ' + JSM.rm0(cost) + '/month. Actual and estimated benefits are not combined.</p></div></div>' +
+        '<div class="card mt-2"><h3>Operational improvements (not counted as financial gains)</h3><ul class="small" style="padding-left:18px;line-height:1.9;margin:0">' +
+        '<li><b>Duplicate payments:</b> 2 duplicate charges totaling RM128.20 were flagged. Provider refunds reverse duplicate charges; this amount is excluded from financial benefits.</li>' +
+        '<li><b>Short settlement:</b> ' + JSM.rm0(short) + ' identified on the 6 Dec e-wallet batch and raised with the provider; not counted as recovered until resolved.</li>' +
         '<li>2 reserve alerts raised <b>16 days before</b> the payroll dip on 24 Dec</li><li>Forecast error (WAPE) <b>' + (JSForecast.wape(M.forecast.history.actual, M.forecast.history.forecast) * 100).toFixed(1) + '%</b> over 4 weeks</li>' +
         '<li>1,284 group bills split and matched automatically</li><li>Average time to settle a group bill: <b>3 min</b> (was ~11 min, est.)</li><li>4 verified diner reviews received</li></ul></div>' +
-        '<div class="card soft mt-2"><b>How we estimate value</b><p class="small muted" style="margin:6px 0 0">Conservative, rule-based estimates from your own data. Time saved uses your staff cost per hour. Voucher profit counts only the share of redemptions judged to be new visits. You can change these assumptions in a live version.</p></div></div></div>' +
+        '<div class="card soft mt-2"><b>How we estimate value</b><p class="small muted" style="margin:6px 0 0">Voucher gross profit is sales attributed to estimated new visits × gross margin. Net incremental profit subtracts restaurant-funded voucher costs. Voucher ROI and this report use net incremental profit. Time saved is estimated at RM30 per staff hour. Operational improvements and duplicate-payment reversals are not treated as financial gains.</p></div>' +
         '<div class="card mt-2 row between"><div><b>Your trial ends in ' + JSM.trialLeft(c.m) + ' days.</b><div class="small muted">The full report arrives on day 30. Then choose to subscribe, or simply stop. No card was taken.</div></div><a class="btn btn-primary" href="subscription.html">See plan</a></div>' + ILLUS;
     }
   };
@@ -309,19 +315,23 @@
   // =========================================================
   // REWARDS (restaurant-funded vouchers & points)
   // =========================================================
-  function roi(cp) { var inc = cp.sales * cp.incrementalPct / 100 * cp.margin / 100; return { inc: inc, net: inc - cp.cost, roi: cp.cost ? (inc - cp.cost) / cp.cost * 100 : 0 }; }
+  function roi(cp) {
+    var gross = cp.sales * cp.incrementalPct / 100 * cp.margin / 100;
+    var net = gross - cp.cost;
+    return { gross: gross, net: net, roi: cp.cost ? net / cp.cost * 100 : 0 };
+  }
   P.rewards = {
     title: 'Rewards & vouchers', sub: 'Restaurant-funded vouchers and points, with ROI. JomSplit does not fund or hold any value.',
     html: function (c) {
       var s = c.st(), list = M.campaigns.concat(s.campaigns || []);
       var pts = M.points;
-      return '<div class="card" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>Campaign</th><th class="num">Issued</th><th class="num">Redeemed</th><th class="num">Cost</th><th class="num">Sales with voucher</th><th class="num">Incremental profit</th><th class="num">ROI</th><th>Status</th></tr></thead><tbody>' +
+      return '<div class="card" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>Campaign</th><th class="num">Issued</th><th class="num">Redeemed</th><th class="num">Voucher cost</th><th class="num">Sales with voucher</th><th class="num">Incremental gross profit</th><th class="num">Net incremental profit</th><th class="num">Net ROI</th><th>Status</th></tr></thead><tbody>' +
         list.map(function (cp) {
           var r = roi(cp);
           return '<tr><td><b>' + esc(cp.name) + '</b><div class="small muted">assumes ' + cp.incrementalPct + '% new visits, ' + cp.margin + '% margin</div></td><td class="num">' + cp.issued + '</td><td class="num">' + cp.redeemed + '</td><td class="num">' + JSM.rm0(cp.cost) + '</td><td class="num">' + JSM.rm0(cp.sales) + '</td>' +
-            '<td class="num">' + JSM.rm0(r.inc) + '</td><td class="num"><b class="' + (r.roi >= 0 ? 'ok-t' : 'bad-t') + '">' + (r.roi >= 0 ? '+' : '') + Math.round(r.roi) + '%</b></td><td><span class="badge ' + (cp.status === 'Running' ? 'ok' : 'grey') + '">' + esc(cp.status) + '</span></td></tr>';
+            '<td class="num">' + JSM.rm0(r.gross) + '</td><td class="num">' + JSM.rm0(r.net) + '</td><td class="num"><b class="' + (r.roi >= 0 ? 'ok-t' : 'bad-t') + '">' + (r.roi >= 0 ? '+' : '') + Math.round(r.roi) + '%</b></td><td><span class="badge ' + (cp.status === 'Running' ? 'ok' : 'grey') + '">' + esc(cp.status) + '</span></td></tr>';
         }).join('') + '</tbody></table></div></div>' +
-        '<p class="hint mt-1">ROI = (sales with voucher × share of new visits × gross margin − voucher cost) ÷ voucher cost.</p>' +
+        '<p class="hint mt-1">Incremental gross profit = sales with voucher × share of new visits × gross margin. Net incremental profit = gross profit − voucher cost. Net ROI = net incremental profit ÷ voucher cost.</p>' +
         '<div class="split-2 mt-2"><div class="card"><h3>Create a campaign</h3><form data-form="camp" class="grid grid-2" style="gap:0 12px">' +
         '<label class="field"><span>Offer</span><select name="type"><option value="rm">RM off the bill</option><option value="free">Free item</option></select></label>' +
         '<label class="field"><span>Value (RM)</span><input type="number" name="val" value="15" min="1"></label>' +
@@ -343,7 +353,7 @@
         var val = +f.val.value || 0, min = +f.min.value || 0, issued = +f.issued.value || 0, red = (+f.red.value || 0) / 100, inc = +f.inc.value || 0;
         var redeemed = Math.round(issued * red), cost = redeemed * val, sales = redeemed * Math.max(min, 1) * 1.12;
         var cp = { sales: sales, incrementalPct: inc, margin: 65, cost: cost }, r = roi(cp);
-        $('#camp-est').innerHTML = '<div class="alert ' + (r.roi >= 0 ? 'ok' : 'warn') + ' mb-2"><span class="alert-ico">' + (r.roi >= 0 ? '✓' : '⚠️') + '</span><div>About <b>' + redeemed + '</b> redemptions · cost <b>' + JSM.rm0(cost) + '</b> · incremental profit <b>' + JSM.rm0(r.inc) + '</b> · estimated ROI <b>' + Math.round(r.roi) + '%</b>.' + (r.roi < 0 ? ' Raise the minimum spend or lower the value.' : '') + '</div></div>';
+        $('#camp-est').innerHTML = '<div class="alert ' + (r.roi >= 0 ? 'ok' : 'warn') + ' mb-2"><span class="alert-ico">' + (r.roi >= 0 ? '✓' : '⚠️') + '</span><div>About <b>' + redeemed + '</b> redemptions · voucher cost <b>' + JSM.rm0(cost) + '</b> · incremental gross profit <b>' + JSM.rm0(r.gross) + '</b> · net incremental profit <b>' + JSM.rm0(r.net) + '</b> · estimated net ROI <b>' + Math.round(r.roi) + '%</b>.' + (r.roi < 0 ? ' Raise the minimum spend or lower the value.' : '') + '</div></div>';
         return { cp: cp, redeemed: redeemed, val: val, min: min, issued: issued };
       }
       f.addEventListener('input', est); est();

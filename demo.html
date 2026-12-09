@@ -25,6 +25,7 @@
       <a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true"></span><span>Jom<span class="split">Split</span></span></a>
       <div class="row">
         <a class="btn btn-outline btn-sm" href="index.html">Home</a>
+        <a class="btn btn-outline btn-sm" href="#technical-feasibility">Technical feasibility</a>
         <button class="btn btn-ghost btn-sm" data-reset-demo>Reset demo data</button>
       </div>
     </div>
@@ -87,6 +88,74 @@
         </div>
       </div>
     </div>
+
+    <section class="card mt-2" id="technical-feasibility" aria-labelledby="feasibility-title">
+      <div class="row between">
+        <div>
+          <div class="label" style="color:var(--ink-2)">Technical feasibility · cost alignment</div>
+          <h2 id="feasibility-title">Feasible as a controlled MVP, subject to cost validation</h2>
+        </div>
+        <span class="badge warn">Prototype is simulated; not production-ready</span>
+      </div>
+      <p class="small muted">The stated workload is modest for a queued cloud service. The RM2.71 usage allowance and RM4,402.28 fixed-cost budget are planning assumptions, not confirmed AWS or AI-provider quotes. Validate them with measured workloads before launch.</p>
+
+      <div class="grid grid-2 collapse mt-2" style="align-items:start">
+        <div>
+          <h3>Unit economics (using the supplied assumptions)</h3>
+          <table class="table">
+            <tbody>
+              <tr><td>Pre-launch (one-time)</td><td>RM48,416.83 · development, UI/UX, QA, security testing, contingency</td></tr>
+              <tr><td>Fixed operating cost</td><td>RM4,402.28/month · AWS, encrypted database, storage, staging, backups, Sentry, Resend, administration, 0.75 FTE</td></tr>
+              <tr><td>Price and access</td><td>RM99/outlet/month · 30-day trial · B2C free</td></tr>
+              <tr><td>Variable costs</td><td>RM2.71/active outlet for OCR + AI; RM3/paying outlet for collection</td></tr>
+              <tr><td>Monthly revenue</td><td class="num">RM99 × paying outlets (P)</td></tr>
+              <tr><td>Monthly operating cost</td><td class="num">RM4,402.28 + RM2.71 × active outlets (A) + RM3 × P</td></tr>
+              <tr><td>Monthly operating result</td><td class="num">RM96 × P − RM2.71 × A − RM4,402.28</td></tr>
+              <tr><td>At full paid usage (A = P)</td><td class="num">RM93.29 contribution per outlet before fixed costs</td></tr>
+              <tr><td>Operating break-even</td><td class="num"><b>48 paying, active outlets</b> (ceil(RM4,402.28 ÷ RM93.29))</td></tr>
+              <tr><td>At 48 paid outlets</td><td class="num">Revenue RM4,752; total cost RM4,676.36; surplus RM75.64/month</td></tr>
+              <tr><td>First-year break-even incl. pre-launch</td><td class="num"><b>91 outlets</b> if all pay for all 12 months, no churn, and no unbudgeted costs</td></tr>
+            </tbody>
+          </table>
+          <p class="fine mt-1">The RM48,416.83 pre-launch amount is one-time and excluded from monthly operating break-even. The 48-outlet margin is thin: tax, churn, discounts, collection failures, support, and any extra vendor charges increase the threshold.</p>
+        </div>
+        <div>
+          <h3>Monthly workload per active outlet</h3>
+          <table class="table">
+            <thead><tr><th>Workload</th><th class="num">Base</th><th class="num">With 15% retries</th></tr></thead>
+            <tbody>
+              <tr><td>Documents / OCR pages</td><td class="num">60 / 90</td><td class="num">69 / about 104</td></tr>
+              <tr><td>AI extraction requests</td><td class="num">60</td><td class="num">69</td></tr>
+              <tr><td>AI explanation requests</td><td class="num">15</td><td class="num">about 18</td></tr>
+            </tbody>
+          </table>
+          <p class="fine mt-1">Retry-adjusted figures use workload × 1.15; explanations are rounded up for capacity planning. To keep OCR and AI within RM2.71/outlet/month, measured OCR page charges plus model input/output charges and related usage must fit that cap. Confirm model, token, storage and retry pricing with provider quotes.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-2 collapse mt-2" style="align-items:start">
+        <div class="card soft">
+          <h3>Build it safely and economically</h3>
+          <ul class="small" style="padding-left:18px;margin:0;line-height:1.8">
+            <li>Use deterministic, tested financial formulas for totals, reconciliation, ROI, forecasts and scenario calculations. Use AI only to extract document fields and draft explanations from those calculated results.</li>
+            <li>Validate AI output against schemas and accounting rules; show confidence, require review for low-confidence fields, and never let generated text change ledger values or initiate payments.</li>
+            <li>Process uploads asynchronously with per-outlet quotas, idempotency and duplicate detection. Reuse cached extraction results, compress/limit page size, use a small suitable model, and track cost per document, page and explanation.</li>
+            <li>Scale horizontally behind a queue; monitor latency, retries and provider spend, and apply rate limits and alerts before raising usage caps.</li>
+          </ul>
+        </div>
+        <div class="card soft">
+          <h3>Security, PDPA and production gap</h3>
+          <ul class="small" style="padding-left:18px;margin:0;line-height:1.8">
+            <li>This static demo uses simulated services and browser-local state. It has no production authentication, server-side tenant isolation, real OCR/AI, or proof of PDPA compliance.</li>
+            <li>Before launch, use server-side authorization and least-privilege access; TLS and encryption at rest with managed keys; secret storage outside browser code; audit logs, tested backups, retention/deletion controls, incident response and vendor data-processing review.</li>
+            <li>Budget for ongoing monitoring, secure key/log management, restore and penetration testing—not only one-time QA. Confirm data residency, model-provider retention/training settings, and PDPA roles/consent with qualified reviewers.</li>
+            <li>Direct POS, Xero, MyInvois and WhatsApp integrations are excluded. Each adds partner approval/API limits, implementation and maintenance work, and possibly separate fees.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="alert warn mt-2"><span class="alert-ico">!</span><div><b>Trial and free B2C exposure:</b> the 30-day trial generates usage before subscription revenue. For example, 48 active trial outlets at the stated allowance cost RM4,532.36/month including fixed costs. Free diner access may add OCR/AI demand not represented by an outlet-only allowance. Set separate trial and B2C quotas or include their measured usage in A and the RM2.71 cap. Review the RM3 Billplz collection assumption against the actual fee schedule, taxes and failed-payment handling.</div></div>
+    </section>
 
     <div class="card mt-2" style="padding:0">
       <div style="padding:18px 18px 4px"><h2>Every screen</h2><p class="small muted">P1 = must-have, P2 = should-have, P3 = nice-to-have. Diner screens after “Welcome” need the demo diner log-in (or guest).</p></div>

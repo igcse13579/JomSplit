@@ -271,7 +271,7 @@
           return '<a class="list-row" href="' + x[2] + '"><span class="icon ' + x[0] + '" style="width:34px;height:34px">' + (x[0] === 'bad' ? '!' : x[0] === 'warn' ? '•' : '✓') + '</span><div class="grow"><div class="title" style="font-size:.86rem">' + esc(x[1]) + '</div><div class="sub">' + esc(x[3]) + '</div></div><span class="chev">›</span></a>';
         }).join('') + '</div></div></div>' +
         '<div class="card mt-2"><div class="row between"><div><span class="badge">Financial Assistant</span><h3 class="mt-1">Next 30 days at a glance</h3></div><a class="btn btn-outline btn-sm" href="forecast.html">Open forecast</a></div>' +
-        (R ? JSM.lineChart([{ values: R.base.days.map(function (d) { return d.balance; }), color: '#3e6a85' }], { labels: R.base.days.map(function (d) { return JSM.fmtD(d.date); }), ref: { value: o.reserve, label: 'Reserve ' + JSM.rm0(o.reserve) }, h: 230, w: 1000, band: { lo: R.pessimistic.days.map(function (d) { return d.balance; }), hi: R.optimistic.days.map(function (d) { return d.balance; }) }, aria: '30-day cash forecast' })
+        (R ? JSM.lineChart([{ name: 'Base', values: R.base.days.map(function (d) { return d.balance; }), color: '#3e6a85' }], { labels: R.base.days.map(function (d) { return JSM.fmtD(d.date); }), dates: R.base.days.map(function (d) { return d.date; }), ref: { value: o.reserve, label: 'Reserve ' + JSM.rm0(o.reserve) }, h: 230, w: 1000, band: { lo: R.pessimistic.days.map(function (d) { return d.balance; }), hi: R.optimistic.days.map(function (d) { return d.balance; }) }, aria: '30-day cash forecast' })
           : '<div class="placeholder">Forecast paused: data Incomplete.</div>') + '</div>' + ILLUS;
     }
   };
@@ -347,19 +347,20 @@
       var R = F.ranges(o, { days: hz });
       var labels = R.base.days.map(function (d) { return JSM.fmtD(d.date); });
       var marks = [];
-      if (R.base.firstBelow) marks.push({ i: R.base.low.i, v: R.base.low.balance, label: 'Base low ' + JSM.rm0(R.base.low.balance) + ' · ' + JSM.fmtD(R.base.low.date), color: '#93600f' });
+      if (R.base.firstBelow) marks.push({ i: R.base.low.i, v: R.base.low.balance, label: 'Base shortfall ' + JSM.rm0(o.reserve - R.base.low.balance), color: '#c0392b' });
+      if (R.pessimistic.firstBelow) marks.push({ i: R.pessimistic.low.i, v: R.pessimistic.low.balance, label: 'Pess. shortfall ' + JSM.rm0(o.reserve - R.pessimistic.low.balance), color: '#c0392b' });
       if (R.pessimistic.firstNegative) marks.push({ i: R.pessimistic.firstNegative.i, v: R.pessimistic.firstNegative.balance, label: 'Pessimistic < RM0', color: '#c0392b' });
       var chart = JSM.lineChart([
-        { values: R.pessimistic.days.map(function (d) { return d.balance; }), color: '#c0392b', dash: '4 4', width: 1.6 },
-        { values: R.optimistic.days.map(function (d) { return d.balance; }), color: '#1e8a4c', dash: '4 4', width: 1.6 },
-        { values: R.base.days.map(function (d) { return d.balance; }), color: '#3e6a85', width: 3 }
-      ], { labels: labels, ref: { value: o.reserve, label: 'Reserve ' + JSM.rm0(o.reserve) }, band: { lo: R.pessimistic.days.map(function (d) { return d.balance; }), hi: R.optimistic.days.map(function (d) { return d.balance; }) }, marks: marks, h: 320, w: 1000, aria: 'Cash-flow forecast' });
+        { name: 'Pessimistic', values: R.pessimistic.days.map(function (d) { return d.balance; }), color: '#c0392b', dash: '4 4', width: 1.6 },
+        { name: 'Optimistic', values: R.optimistic.days.map(function (d) { return d.balance; }), color: '#1e8a4c', dash: '4 4', width: 1.6 },
+        { name: 'Base', values: R.base.days.map(function (d) { return d.balance; }), color: '#3e6a85', width: 3 }
+      ], { labels: labels, dates: R.base.days.map(function (d) { return d.date; }), ref: { value: o.reserve, label: 'Reserve ' + JSM.rm0(o.reserve) }, band: { lo: R.pessimistic.days.map(function (d) { return d.balance; }), hi: R.optimistic.days.map(function (d) { return d.balance; }) }, marks: marks, h: 320, w: 1000, aria: 'Cash-flow forecast' });
       var legend = '<div class="legend"><span><i style="background:#3e6a85"></i>Base</span><span><i style="background:#1e8a4c"></i>Optimistic (sales +8%, costs −3%)</span><span><i style="background:#c0392b"></i>Pessimistic (sales −12%, costs +5%)</span><span><i style="background:#93600f"></i>Reserve</span></div>';
 
       var alerts = [];
-      if (R.base.firstBelow) alerts.push('<div class="alert warn"><span class="alert-ico">⚠️</span><div><b>Base case:</b> balance falls below your ' + JSM.rm0(o.reserve) + ' reserve on <b>' + JSM.fmtDW(R.base.firstBelow.date) + '</b> (week ' + F.weekOf(R.base.firstBelow.date) + '), lowest <b>' + JSM.rm0(R.base.low.balance) + '</b>. Cause: ' + esc(R.base.low.events.map(function (e) { return e.label; }).join(' + ') || 'several payments together') + '.</div></div>');
-      if (!R.base.firstBelow && R.pessimistic.firstBelow && !R.pessimistic.firstNegative) alerts.push('<div class="alert warn"><span class="alert-ico">⚠️</span><div><b>Pessimistic case:</b> the base case stays above your reserve, but if sales fall 12% the balance dips to ' + JSM.rm0(R.pessimistic.low.balance) + ' on ' + JSM.fmtDW(R.pessimistic.low.date) + ', below the ' + JSM.rm0(o.reserve) + ' reserve.</div></div>');
-      if (R.pessimistic.firstNegative) alerts.push('<div class="alert bad"><span class="alert-ico">⛔</span><div><b>Pessimistic case:</b> balance goes <b>below RM0</b> on ' + JSM.fmtDW(R.pessimistic.firstNegative.date) + '. Consider the scenarios before then.</div></div>');
+      if (R.base.firstBelow) alerts.push('<div class="alert warn"><span class="alert-ico">⚠️</span><div><b>Base case:</b> balance falls below your ' + JSM.rm0(o.reserve) + ' reserve on <b>' + JSM.fmtDW(R.base.firstBelow.date) + '</b> (week ' + F.weekOf(R.base.firstBelow.date) + '), with a maximum shortfall of <b>' + JSM.rm0(o.reserve - R.base.low.balance) + '</b> at its lowest balance of <b>' + JSM.rm0(R.base.low.balance) + '</b>. Cause: ' + esc(R.base.low.events.map(function (e) { return e.label; }).join(' + ') || 'several payments together') + '.</div></div>');
+      if (R.pessimistic.firstBelow && !R.pessimistic.firstNegative) alerts.push('<div class="alert warn"><span class="alert-ico">⚠️</span><div><b>Pessimistic case:</b> ' + (!R.base.firstBelow ? 'the base case stays above your reserve, but ' : '') + 'the projected balance falls below the ' + JSM.rm0(o.reserve) + ' reserve on ' + JSM.fmtDW(R.pessimistic.firstBelow.date) + ', with a maximum shortfall of <b>' + JSM.rm0(o.reserve - R.pessimistic.low.balance) + '</b> at a low of ' + JSM.rm0(R.pessimistic.low.balance) + ' on ' + JSM.fmtDW(R.pessimistic.low.date) + '.</div></div>');
+      if (R.pessimistic.firstNegative) alerts.push('<div class="alert bad"><span class="alert-ico">⛔</span><div><b>Pessimistic case:</b> balance goes <b>below RM0</b> on ' + JSM.fmtDW(R.pessimistic.firstNegative.date) + ', with a maximum reserve shortfall of <b>' + JSM.rm0(Math.max(0, o.reserve - R.pessimistic.low.balance)) + '</b>. Consider the scenarios before then.</div></div>');
       if (!alerts.length) alerts.push('<div class="alert ok"><span class="alert-ico">✓</span><div>No reserve alerts in the next ' + hz + ' days for the base case.</div></div>');
 
       var big = [];
@@ -446,6 +447,33 @@
       '<p class="hint mt-2" style="margin-bottom:0">Decision support only, not financial advice. The numbers come from the rule-based forecast above; the wording is generated (simulated here). You decide.</p></div>';
   }
 
+  function scenarioChartHtml(base, sc, o) {
+    var marks = [];
+    var sameLow = base.low.i === sc.low.i && Math.abs(base.low.balance - sc.low.balance) < 0.5;
+    if (base.low.balance < o.reserve) marks.push({ i: base.low.i, v: base.low.balance, label: (sameLow ? 'Base / scenario' : 'Base') + ' shortfall ' + JSM.rm0(o.reserve - base.low.balance), color: '#c0392b' });
+    if (sc.low.balance < o.reserve && !sameLow) marks.push({ i: sc.low.i, v: sc.low.balance, label: 'Scenario shortfall ' + JSM.rm0(o.reserve - sc.low.balance), color: '#c0392b' });
+    if (sc.firstNegative) marks.push({ i: sc.firstNegative.i, v: sc.firstNegative.balance, label: 'Scenario < RM0', color: '#c0392b' });
+    return JSM.lineChart([
+      { name: 'Base', values: base.days.map(function (d) { return d.balance; }), color: '#8aa0ad', width: 2, dash: '5 4' },
+      { name: 'Scenario', values: sc.days.map(function (d) { return d.balance; }), color: '#3e6a85', width: 3 }
+    ], { labels: sc.days.map(function (d) { return JSM.fmtD(d.date); }), dates: sc.days.map(function (d) { return d.date; }), ref: { value: o.reserve, label: 'Reserve ' + JSM.rm0(o.reserve) }, marks: marks, h: 260, aria: 'Scenario vs base' }) +
+      '<div class="legend"><span><i style="background:#8aa0ad"></i>Base</span><span><i style="background:#3e6a85"></i>Scenario</span><span><i style="background:#93600f"></i>Reserve</span><span><i style="background:#c0392b"></i>Reserve breach / shortfall</span></div>';
+  }
+
+  function scenarioTableHtml(base, sc, o) {
+    function cmp(label, a, b, fmt, goodUp) {
+      var d = b - a, cls = Math.abs(d) < 0.5 ? 'muted' : (d > 0) === goodUp ? 'ok-t' : 'bad-t';
+      return '<tr><td>' + label + '</td><td class="num">' + fmt(a) + '</td><td class="num"><b>' + fmt(b) + '</b></td><td class="num ' + cls + '">' + (Math.abs(d) < 0.5 ? '–' : (d > 0 ? '+' : '−') + fmt(Math.abs(d))) + '</td></tr>';
+    }
+    return '<table class="table"><thead><tr><th>90 days</th><th class="num">Base</th><th class="num">Scenario</th><th class="num">Change</th></tr></thead><tbody>' +
+      cmp('Lowest balance', base.low.balance, sc.low.balance, JSM.rm0, true) +
+      '<tr><td>Lowest on</td><td class="num">' + JSM.fmtD(base.low.date) + '</td><td class="num"><b>' + JSM.fmtD(sc.low.date) + '</b></td><td></td></tr>' +
+      cmp('Maximum reserve shortfall', Math.max(0, o.reserve - base.low.balance), Math.max(0, o.reserve - sc.low.balance), JSM.rm0, false) +
+      cmp('Days below reserve', base.daysBelow, sc.daysBelow, function (v) { return String(Math.round(v)); }, false) +
+      cmp('Balance on day 90', base.end.balance, sc.end.balance, JSM.rm0, true) +
+      '</tbody></table>';
+  }
+
   P.scenarios = {
     title: 'Scenarios', sub: 'Financial Assistant · test a decision before you make it (90 days)', outlet: true,
     html: function (c) {
@@ -457,22 +485,11 @@
         return '<div class="slider-row"><span>' + label + '</span><b data-out="' + k + '">' + fmt(opts[k]) + '</b><input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + opts[k] + '" data-sl="' + k + '"></div>';
       };
       var pct = function (v) { return (v > 0 ? '+' : '') + v + '%'; };
-      var cmp = function (label, a, b, fmt, goodUp) {
-        var d = b - a, cls = Math.abs(d) < 0.5 ? 'muted' : (d > 0) === goodUp ? 'ok-t' : 'bad-t';
-        return '<tr><td>' + label + '</td><td class="num">' + fmt(a) + '</td><td class="num"><b>' + fmt(b) + '</b></td><td class="num ' + cls + '">' + (Math.abs(d) < 0.5 ? '–' : (d > 0 ? '+' : '−') + fmt(Math.abs(d))) + '</td></tr>';
-      };
       return '<div class="row mb-2"><span class="small muted">Presets:</span>' + PRESETS.map(function (p, i) { return '<button class="chip" data-preset="' + i + '">' + p[0] + '</button>'; }).join('') + '<button class="btn btn-ghost btn-sm" data-reset>Reset</button></div>' +
         '<div class="split-2"><div>' +
         '<div class="card"><div class="row between"><h3>Base vs scenario</h3><span class="small muted">' + esc(o.name) + '</span></div>' +
-        JSM.lineChart([{ values: base.days.map(function (d) { return d.balance; }), color: '#8aa0ad', width: 2, dash: '5 4' }, { values: sc.days.map(function (d) { return d.balance; }), color: '#3e6a85', width: 3 }],
-          { labels: sc.days.map(function (d) { return JSM.fmtD(d.date); }), ref: { value: o.reserve, label: 'Reserve ' + JSM.rm0(o.reserve) }, h: 260, aria: 'Scenario vs base' }) +
-        '<div class="legend"><span><i style="background:#8aa0ad"></i>Base</span><span><i style="background:#3e6a85"></i>Scenario</span><span><i style="background:#93600f"></i>Reserve</span></div></div>' +
-        '<div class="card mt-2" style="padding:0"><table class="table"><thead><tr><th>90 days</th><th class="num">Base</th><th class="num">Scenario</th><th class="num">Change</th></tr></thead><tbody>' +
-        cmp('Lowest balance', base.low.balance, sc.low.balance, JSM.rm0, true) +
-        '<tr><td>Lowest on</td><td class="num">' + JSM.fmtD(base.low.date) + '</td><td class="num"><b>' + JSM.fmtD(sc.low.date) + '</b></td><td></td></tr>' +
-        cmp('Days below reserve', base.daysBelow, sc.daysBelow, function (v) { return String(Math.round(v)); }, false) +
-        cmp('Balance on day 90', base.end.balance, sc.end.balance, JSM.rm0, true) +
-        '</tbody></table></div>' +
+        '<div data-scenario-chart>' + scenarioChartHtml(base, sc, o) + '</div></div>' +
+        '<div class="card mt-2" style="padding:0" data-scenario-metrics>' + scenarioTableHtml(base, sc, o) + '</div>' +
         '<div id="ai-out" class="mt-2">' + (store.get('mscenExplained', false) ? explain(o, base, sc, opts) : '') + '</div></div>' +
         '<div class="card"><h3>Change the assumptions</h3>' +
         slider('salesPct', 'Sales volume', -20, 20, 1, pct) +
@@ -485,8 +502,31 @@
     },
     bind: function (c) {
       function save(patch) { store.set('mscen', Object.assign(scenOpts(), patch)); store.set('mscenExplained', false); c.rerender(); }
+      var previewPending = false;
+      function preview() {
+        if (previewPending) return;
+        previewPending = true;
+        window.requestAnimationFrame(function () {
+          previewPending = false;
+          var current = scenOpts();
+          $$('[data-sl]').forEach(function (slider) { current[slider.getAttribute('data-sl')] = +slider.value; });
+          var delay = $('[data-delay]'), promo = $('[data-promo]');
+          if (delay) current.supplierDelay = +delay.value;
+          if (promo) current.promo = promo.checked;
+          var o = M.outlets[c.outlet];
+          var base = F.run(o, { days: 90 }), sc = F.run(o, Object.assign({ days: 90 }, current));
+          var chart = $('[data-scenario-chart]'), metrics = $('[data-scenario-metrics]');
+          if (chart) { chart.innerHTML = scenarioChartHtml(base, sc, o); JSM.bindCharts(chart); }
+          if (metrics) metrics.innerHTML = scenarioTableHtml(base, sc, o);
+          var explanation = $('#ai-out'); if (explanation) explanation.innerHTML = '';
+        });
+      }
       $$('[data-sl]').forEach(function (s) {
-        s.addEventListener('input', function () { var o = $('[data-out="' + s.getAttribute('data-sl') + '"]'); if (o) o.textContent = s.value; });
+        s.addEventListener('input', function () {
+          var key = s.getAttribute('data-sl'), output = $('[data-out="' + key + '"]'), value = +s.value;
+          if (output) output.textContent = key === 'extraStaff' ? value + ' (' + JSM.rm0(value * M.forecast.staffCost) + '/mo)' : (value > 0 ? '+' : '') + value + '%';
+          preview();
+        });
         s.addEventListener('change', function () { var p = {}; p[s.getAttribute('data-sl')] = +s.value; save(p); });
       });
       var d = $('[data-delay]'); if (d) d.addEventListener('change', function () { save({ supplierDelay: +d.value }); });
