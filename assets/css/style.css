@@ -163,7 +163,11 @@ small, .small { font-size: .82rem; }
 .hero-card::after {
   content: ""; position: absolute; right: -40px; top: -40px; width: 150px; height: 150px; border-radius: 50%;
   background: radial-gradient(circle, rgba(137,207,240,.35), transparent 70%);
+  pointer-events: none;
 }
+.wallet-budget-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wallet-budget-head .label { min-width: 0; }
+.wallet-edit-budget { position: relative; z-index: 1; flex: none; min-height: 44px; touch-action: manipulation; }
 .hero-card .label { color: rgba(255,255,255,.65); font-size: .8rem; }
 .hero-card .big { font-size: 1.9rem; font-weight: 700; letter-spacing: -.02em; }
 .hero-card .sub { color: rgba(255,255,255,.55); font-size: .78rem; }

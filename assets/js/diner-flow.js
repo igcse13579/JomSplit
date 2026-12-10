@@ -848,15 +848,18 @@
     var body = '';
     if (tab === 'overview') {
       var budget = store.get('budget', F.monthlyBudget);
+      if (typeof budget !== 'number' || !isFinite(budget) || budget <= 0) budget = F.monthlyBudget;
       var tonightP = store.get('tonightPersonal', 0), tonightB = store.get('tonightBusiness', 0);
       var spent = F.spentBeforeTonight + tonightP, business = F.businessThisMonth + tonightB;
       var pct = Math.round(spent / budget * 100);
+      var remaining = budget - spent;
       var savings = F.voucherSavings + store.get('tonightVoucher', 0);
       var weeks = [{ label: '8–14 Dec', dateRange: '8–14 Dec 2026', amount: tonightP }].concat(F.weekly);
       var maxW = Math.max.apply(null, weeks.map(function (w) { return w.amount; }).concat([1]));
-      body = '<div class="hero-card"><div class="row between nowrap"><span class="label">Personal dining · ' + esc(F.monthLabel) + '</span><button class="btn btn-light btn-sm" data-edit-budget>Edit budget</button></div>' +
-        '<div class="big num mt-1">' + rm(spent) + '</div><div class="sub mb-1">of ' + rm(budget) + ' · ' + pct + '% used</div>' +
-        '<div class="progress"><i style="width:' + Math.min(100, pct) + '%"></i></div></div>' +
+      body = '<div class="hero-card"><div class="wallet-budget-head"><span class="label">Personal dining · ' + esc(F.monthLabel) + '</span><button class="btn btn-light btn-sm wallet-edit-budget" type="button" data-edit-budget>Edit budget</button></div>' +
+        '<div class="big num mt-1">' + rm(spent) + '</div><div class="sub">of ' + rm(budget) + ' · ' + pct + '% used</div>' +
+        '<div class="sub mb-1">' + (remaining >= 0 ? rm(remaining) + ' remaining' : rm(-remaining) + ' over budget') + '</div>' +
+        '<div class="progress" role="progressbar" aria-label="Monthly dining budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.min(100, pct) + '" aria-valuetext="' + pct + '% used"><i style="width:' + Math.min(100, pct) + '%"></i></div></div>' +
         (pct >= 90 ? '<div class="alert warn mt-2"><span class="alert-ico">⚠️</span><div><b>Overspending alert:</b> ' + (pct >= 100 ? 'you’re over your budget by ' + rm(spent - budget) : 'only ' + rm(budget - spent) + ' left') + ' for this month.</div></div>' : '') +
         '<div class="grid grid-2 mt-2" style="gap:10px"><div class="card stat" style="padding:14px"><div class="label">Personal</div><div class="value" style="font-size:1.15rem">' + rm(spent) + '</div></div>' +
         '<div class="card stat" style="padding:14px"><div class="label">Business meals</div><div class="value" style="font-size:1.15rem">' + rm(business) + '</div></div></div>' +
@@ -917,12 +920,19 @@
     var eb = $('[data-edit-budget]');
     if (eb) eb.addEventListener('click', function () {
       J.sheet('<h3>Monthly dining budget</h3><p class="small muted">Personal meals only. Business meals are tracked separately.</p>' +
-        '<label class="field"><span>Budget (RM)</span><input type="number" min="0" step="10" id="budget-in" value="' + store.get('budget', D.dinerFinance.monthlyBudget) + '"></label>' +
-        '<button class="btn btn-primary btn-block" id="budget-save">Save budget</button>');
-      document.getElementById('budget-save').addEventListener('click', function () {
-        var v = Number(document.getElementById('budget-in').value);
-        if (!(v > 0)) { JS.toast('Enter a budget above RM0'); return; }
-        store.set('budget', v); J.closeSheet(); JS.toast('Budget set to ' + rm(v)); refresh();
+        '<form id="budget-form" novalidate><label class="field"><span>Budget (RM)</span><input type="number" min="0.01" step="0.01" inputmode="decimal" required id="budget-in" value="' + store.get('budget', D.dinerFinance.monthlyBudget) + '"></label>' +
+        '<button class="btn btn-primary btn-block" type="submit">Save budget</button></form>');
+      var form = document.getElementById('budget-form');
+      var input = document.getElementById('budget-in');
+      input.focus();
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var v = Math.round(Number(input.value) * 100) / 100;
+        if (!isFinite(v) || v <= 0) { JS.toast('Enter a budget above RM0'); input.focus(); return; }
+        store.set('budget', v);
+        J.closeSheet();
+        JS.toast('Budget set to ' + rm(v));
+        refresh();
       });
     });
   };
