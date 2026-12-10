@@ -58,6 +58,20 @@ window.JS_MDATA = {
     { d: 'Sun 6', date: '2026-12-06', v: 8240 }, { d: 'Mon 7', date: '2026-12-07', v: 5020 },
     { d: 'Tue 8', date: '2026-12-08', v: 6842.30 }
   ],
+  week_sales_history: [
+    { label: '18–24 Nov 2026', aria: 'Sales 18 to 24 November 2026', days: [
+      { d: 'Wed 18', date: '2026-11-18', v: 5250 }, { d: 'Thu 19', date: '2026-11-19', v: 5830 },
+      { d: 'Fri 20', date: '2026-11-20', v: 8420 }, { d: 'Sat 21', date: '2026-11-21', v: 9720 },
+      { d: 'Sun 22', date: '2026-11-22', v: 8130 }, { d: 'Mon 23', date: '2026-11-23', v: 4870 },
+      { d: 'Tue 24', date: '2026-11-24', v: 5420 }
+    ] },
+    { label: '25 Nov–1 Dec 2026', aria: 'Sales 25 November to 1 December 2026', days: [
+      { d: 'Wed 25', date: '2026-11-25', v: 5360 }, { d: 'Thu 26', date: '2026-11-26', v: 5970 },
+      { d: 'Fri 27', date: '2026-11-27', v: 8590 }, { d: 'Sat 28', date: '2026-11-28', v: 9780 },
+      { d: 'Sun 29', date: '2026-11-29', v: 8310 }, { d: 'Mon 30', date: '2026-11-30', v: 5020 },
+      { d: 'Tue 1', date: '2026-12-01', v: 5350 }
+    ] }
+  ],
 
   // ---- reconciliation: today's table bills at SS15 ----
   tableBills: [

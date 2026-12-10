@@ -397,7 +397,7 @@
     opts = opts || {};
     var W = opts.w || 640, H = opts.h || 220, padL = 56, padR = 10, padB = 30, padT = 14;
     var vals = bars.map(function (b) { return b.value; }).concat(opts.compare || []);
-    var max = Math.max.apply(null, vals) * 1.1 || 1;
+    var max = opts.yMax || Math.max.apply(null, vals) * 1.1 || 1;
     var plotWidth = W - padL - padR, bw = plotWidth / bars.length, plotBottom = H - padB;
     var seriesValues = [bars.map(function (b) { return b.value; })];
     var seriesNames = [opts.seriesName || 'Value'];

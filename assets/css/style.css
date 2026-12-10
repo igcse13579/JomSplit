@@ -541,6 +541,14 @@ table.table { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .outlet-pick select { width: auto; padding: 8px 12px; font-size: .86rem; }
 .chart { width: 100%; height: auto; display: block; }
 .interactive-chart { touch-action: pan-y; }
+.sales-week-controls { gap: 6px; flex-wrap: nowrap; }
+.sales-week-controls h3 { margin: 0; white-space: nowrap; }
+.sales-week-nav { min-width: 34px; padding: 6px 9px; }
+.sales-week-title, .sales-week-chart { animation: sales-week-enter .22s ease-out both; }
+@keyframes sales-week-enter { from { opacity: .55; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sales-week-title, .sales-week-chart { animation: none; }
+}
 .chart-hit-area { fill: transparent; cursor: crosshair; }
 .chart-hit-area:focus { outline: none; stroke: var(--niagara-700); stroke-opacity: .3; stroke-width: 2; }
 .chart-hit-area, .bar-chart-hit-area { touch-action: pan-y; }

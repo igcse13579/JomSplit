@@ -249,7 +249,11 @@
         : '<div class="alert ok"><span class="alert-ico">✓</span><div>No reserve alerts in the next 30 days (base case). Lowest balance ' + JSM.rm0(R.base.low.balance) + ' on ' + JSM.fmtD(R.base.low.date) + '.</div></div>';
 
       var kpi = function (label, value, sub, cls) { return '<div class="card stat"><div class="label">' + label + '</div><div class="value' + (cls ? ' ' + cls : '') + '">' + value + '</div><div class="delta muted">' + sub + '</div></div>'; };
-      var week = M.week_sales.map(function (d) { return { label: d.d, date: d.date, value: Math.round(d.v * k * 100) / 100 }; });
+      var salesWeeks = (M.week_sales_history || []).concat([{ label: '2–8 Dec 2026', aria: 'Sales 2 to 8 December 2026', days: M.week_sales }]);
+      var salesWeekIndex = Number(s.dashboardSalesWeekIndex);
+      if (!isFinite(salesWeekIndex) || Math.floor(salesWeekIndex) !== salesWeekIndex || salesWeekIndex < 0 || salesWeekIndex >= salesWeeks.length) salesWeekIndex = salesWeeks.length - 1;
+      var selectedSalesWeek = salesWeeks[salesWeekIndex];
+      var week = selectedSalesWeek.days.map(function (d) { return { label: d.d, date: d.date, value: Math.round(d.v * k * 100) / 100 }; });
 
       var todo = [];
       if (issues && c.outlet === 'ss15') todo.push(['bad', issues + ' table bill issue(s) to check', 'reconciliation.html', 'Failed, partial or duplicate payments']);
@@ -266,13 +270,30 @@
         '<div class="card stat"><div class="label">Data readiness</div><div class="value" style="font-size:1.1rem;margin:10px 0 6px">' + JSM.readyBadge(ready) + '</div><div class="delta muted"><a href="readiness.html">See data sources</a> · not a credit score</div></div>' +
         '</div>' +
         '<div class="mt-2">' + alert + '</div>' +
-        '<div class="split-2 mt-2"><div class="card"><div class="row between"><h3>Sales, 2–8 Dec 2026</h3><span class="small muted">' + esc(o.name) + '</span></div>' + JSM.barChart(week, { seriesName: 'Sales', aria: 'Sales 2 to 8 December 2026' }) + '</div>' +
+        '<div class="split-2 mt-2"><div class="card"><div class="row between"><div class="row sales-week-controls">' +
+        '<button class="btn btn-outline btn-sm sales-week-nav" type="button" data-sales-week-step="-1" aria-label="Previous 7 days"' + (salesWeekIndex === 0 ? ' disabled' : '') + '>&lt;</button>' +
+        '<h3 class="sales-week-title">Sales, ' + esc(selectedSalesWeek.label) + '</h3>' +
+        '<button class="btn btn-outline btn-sm sales-week-nav" type="button" data-sales-week-step="1" aria-label="Next 7 days"' + (salesWeekIndex === salesWeeks.length - 1 ? ' disabled' : '') + '>&gt;</button>' +
+        '</div><span class="small muted">' + esc(o.name) + '</span></div><div class="sales-week-chart" data-sales-week-index="' + salesWeekIndex + '">' +
+        JSM.barChart(week, { seriesName: 'Sales', yMax: 11000, aria: selectedSalesWeek.aria }) + '</div></div>' +
         '<div class="card"><h3>To do today</h3><div class="list mt-1">' + todo.map(function (x) {
           return '<a class="list-row" href="' + x[2] + '"><span class="icon ' + x[0] + '" style="width:34px;height:34px">' + (x[0] === 'bad' ? '!' : x[0] === 'warn' ? '•' : '✓') + '</span><div class="grow"><div class="title" style="font-size:.86rem">' + esc(x[1]) + '</div><div class="sub">' + esc(x[3]) + '</div></div><span class="chev">›</span></a>';
         }).join('') + '</div></div></div>' +
         '<div class="card mt-2"><div class="row between"><div><span class="badge">Financial Assistant</span><h3 class="mt-1">Next 30 days at a glance</h3></div><a class="btn btn-outline btn-sm" href="forecast.html">Open forecast</a></div>' +
         (R ? JSM.lineChart([{ name: 'Base', values: R.base.days.map(function (d) { return d.balance; }), color: '#3e6a85' }], { labels: R.base.days.map(function (d) { return JSM.fmtD(d.date); }), dates: R.base.days.map(function (d) { return d.date; }), ref: { value: o.reserve, label: 'Reserve ' + JSM.rm0(o.reserve) }, h: 230, w: 1000, band: { lo: R.pessimistic.days.map(function (d) { return d.balance; }), hi: R.optimistic.days.map(function (d) { return d.balance; }) }, aria: '30-day cash forecast' })
           : '<div class="placeholder">Forecast paused: data Incomplete.</div>') + '</div>' + ILLUS;
+    },
+    bind: function (c) {
+      document.querySelectorAll('[data-sales-week-step]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          var chart = document.querySelector('[data-sales-week-index]');
+          if (!chart) return;
+          var current = Number(chart.getAttribute('data-sales-week-index'));
+          var next = current + Number(button.getAttribute('data-sales-week-step'));
+          c.setSt(function (state) { state.dashboardSalesWeekIndex = next; });
+          c.rerender();
+        });
+      });
     }
   };
 
