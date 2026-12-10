@@ -460,8 +460,9 @@
   function sidebar(page, m) {
     var html = '<a class="logo" href="dashboard.html"><span class="logo-mark" aria-hidden="true"></span><span>Jom<span class="split">Split</span></span></a>' +
       '<div class="side-biz"><b>' + esc(m.business) + '</b><span>' + (m.outlets || 2) + ' outlets' + (m.demo ? ' · demo' : '') + '</span></div>';
-    NAV.forEach(function (g) {
-      html += '<div class="side-group">' + esc(g.group) + (g.group === 'Financial Assistant' ? ' <span class="badge" style="font-size:.56rem;padding:1px 6px;letter-spacing:0">flagship</span>' : '') + '</div>';
+    NAV.forEach(function (g, i) {
+      html += '<div class="side-group' + (i ? ' divided' : '') + '"><span class="side-group-label">' + esc(g.group) + '</span>' +
+        (g.group === 'Financial Assistant' ? '<span class="side-flagship"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.8 7.6 4.2 11.3 4.7 8.6 7.3 9.2 11 6 9.2 2.8 11 3.4 7.3 0.7 4.7 4.4 4.2z"/></svg>FLAGSHIP</span>' : '') + '</div>';
       g.items.forEach(function (it) {
         html += '<a class="side-link' + (it[0] === page ? ' active' : '') + '" href="' + it[0] + '.html">' + it[2] + '<span>' + it[1] + '</span>' + (it[3] ? '<span class="pri">' + it[3] + '</span>' : '') + '</a>';
       });
