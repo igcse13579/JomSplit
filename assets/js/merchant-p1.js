@@ -552,30 +552,39 @@
   // BUDGET
   // =========================================================
   P.budget = {
-    title: 'Budget vs actual', sub: 'November actuals and a clearly labelled 1–7 Dec estimate versus plan', outlet: false,
+    title: 'Budget vs actual', sub: 'Compare outlet costs with plan · Bangsar cost figures are modelled where actuals are unavailable', outlet: true,
     html: function (c) {
       var s = c.st(), edits = s.budget || {};
       var month = store.get('mbmonth', 'november');
-      var B = M.budget.november;
-      var rows = B.map(function (r) {
-        var budget = edits[r.cat] != null ? edits[r.cat] : r.budget;
-        var actual = r.actual;
+      var isBangsar = c.outlet === 'bangsar';
+      var outlet = M.outlets[c.outlet];
+      var outletSales = M.outletStats.filter(function (stat) { return stat.id === c.outlet; })[0];
+      var rows = M.budget.november.map(function (r) {
+        var fixedCost = r.cat === 'Staff & payroll' || r.cat === 'Rent' || r.cat === 'Loan instalment';
+        var scale = isBangsar ? (fixedCost ? outlet.fixedScale : outlet.salesScale) : 1;
+        var editKey = c.outlet + ':' + r.cat;
+        var savedBudget = edits[editKey];
+        if (savedBudget == null && !isBangsar) savedBudget = edits[r.cat];
+        var budget = savedBudget != null ? savedBudget : Math.round(r.budget * scale);
+        var actual = Math.round(r.actual * scale);
         if (month === 'december') {
           if (r.due) {            // fixed-date payments: budget only once the due date has passed
-            budget = r.due <= 7 ? budget : 0; actual = r.due <= 7 ? r.actual : 0;
+            budget = r.due <= 7 ? budget : 0; actual = r.due <= 7 ? Math.round(r.actual * scale) : 0;
           } else {                // day-to-day costs: pro-rate 7 of 31 days
             budget = Math.round(budget * 7 / 31);
             actual = Math.round(r.actual * 7 / 30 * ({ 'Utilities': 1.12, 'Marketing & vouchers': 1.3, 'Food & beverage': 1.03 }[r.cat] || 1));
           }
         }
-        return { cat: r.cat, budget: budget, actual: actual, base: r.budget, due: r.due };
+        return { cat: r.cat, budget: budget, actual: actual, due: r.due };
       });
       var tb = 0, ta = 0;
       rows.forEach(function (r) { tb += r.budget; ta += r.actual; });
       var isDecember = month === 'december';
-      var seg = '<div class="row between mb-2 budget-period"><div class="seg inline"><button class="' + (month === 'november' ? 'active' : '') + '" data-m="november">November 2026 (closed)</button><button class="' + (isDecember ? 'active' : '') + '" data-m="december">December estimate (1–7 Dec)</button></div>' +
-        '<span class="small muted">SS15 Subang · costs</span></div>';
-      var table = '<div class="card" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>Category</th><th class="num">Budget' + (isDecember ? ' (pro-rated)' : '') + '</th><th class="num">' + (isDecember ? 'Estimated spend' : 'Actual') + '</th><th class="num">' + (isDecember ? 'Estimate variance' : 'Variance') + '</th><th class="num">%</th><th>Status</th></tr></thead><tbody>' +
+      var estimateCosts = isDecember || isBangsar;
+      var monthLabel = isBangsar ? 'November 2026 (cost estimate)' : 'November 2026 (closed)';
+      var seg = '<div class="row between mb-2 budget-period"><div class="seg inline"><button class="' + (month === 'november' ? 'active' : '') + '" data-m="november">' + monthLabel + '</button><button class="' + (isDecember ? 'active' : '') + '" data-m="december">December estimate (1–7 Dec)</button></div>' +
+        '<span class="small muted">' + esc(outlet.name) + ' · costs</span></div>';
+      var table = '<div class="card" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>Category</th><th class="num">Budget' + (isDecember ? ' (pro-rated)' : '') + '</th><th class="num">' + (estimateCosts ? 'Estimated spend' : 'Actual') + '</th><th class="num">' + (estimateCosts ? 'Estimate variance' : 'Variance') + '</th><th class="num">%</th><th>Status</th></tr></thead><tbody>' +
         rows.map(function (r) {
           var v = r.actual - r.budget, p = r.budget ? v / r.budget * 100 : 0;
           if (isDecember && r.due && r.due > 7) return '<tr><td>' + esc(r.cat) + '</td><td class="num muted" colspan="4">Due ' + r.due + ' Dec, outside this estimate</td><td><span class="badge grey">Upcoming</span></td></tr>';
@@ -583,27 +592,36 @@
           return '<tr><td>' + esc(r.cat) + '</td><td class="num">' + (month === 'november' ? '<input type="number" data-bud="' + esc(r.cat) + '" value="' + r.budget + '" style="width:110px;padding:6px 8px;text-align:right">' : rm(r.budget, { dp: 0 })) + '</td>' +
             '<td class="num">' + rm(r.actual, { dp: 0 }) + '</td><td class="num"' + (v > 0 ? ' style="color:var(--bad)"' : '') + '>' + (v > 0 ? '+' : '') + rm(v, { dp: 0 }) + '</td><td class="num">' + (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p).toFixed(1) + '%</td><td>' + st + '</td></tr>';
         }).join('') +
-        '<tr class="total"><td>' + (isDecember ? 'Total estimated costs' : 'Total costs') + '</td><td class="num">' + rm(tb, { dp: 0 }) + '</td><td class="num">' + rm(ta, { dp: 0 }) + '</td><td class="num">' + (ta - tb > 0 ? '+' : '') + rm(ta - tb, { dp: 0 }) + '</td><td class="num">' + ((ta - tb) / tb * 100).toFixed(1) + '%</td><td></td></tr>' +
+        '<tr class="total"><td>' + (estimateCosts ? 'Total estimated costs' : 'Total costs') + '</td><td class="num">' + rm(tb, { dp: 0 }) + '</td><td class="num">' + rm(ta, { dp: 0 }) + '</td><td class="num">' + (ta - tb > 0 ? '+' : '') + rm(ta - tb, { dp: 0 }) + '</td><td class="num">' + ((ta - tb) / tb * 100).toFixed(1) + '%</td><td></td></tr>' +
         '</tbody></table></div></div>';
-      var rev = M.budget.revenue.november;
-      var decRevenueBudget = Math.round(rev.budget * 7 / 31);
+      var revBase = M.budget.revenue.november;
+      var revBudget = isBangsar ? Math.round(revBase.budget * outlet.salesScale) : revBase.budget;
+      var revActual = isBangsar ? outletSales.sales : revBase.actual;
+      var decRevenueBudget = Math.round(revBudget * 7 / 31);
       var decRevenueEstimate = Math.round(decRevenueBudget * 1.04);
-      var side = '<div class="card"><h3>Revenue</h3>' + (!isDecember ? '<div class="row between"><span class="muted">Budget</span><b>' + rm(rev.budget, { dp: 0 }) + '</b></div><div class="row between"><span class="muted">Actual</span><b>' + rm(rev.actual, { dp: 0 }) + '</b></div><div class="row between"><span class="muted">Variance</span><b style="color:var(--bad)">' + rm(rev.actual - rev.budget, { dp: 0 }) + ' (' + ((rev.actual - rev.budget) / rev.budget * 100).toFixed(1) + '%)</b></div>' :
+      var side = '<div class="card"><h3>Revenue</h3>' + (!isDecember ? '<div class="row between"><span class="muted">' + (isBangsar ? 'Scaled target' : 'Budget') + '</span><b>' + rm(revBudget, { dp: 0 }) + '</b></div><div class="row between"><span class="muted">' + (isBangsar ? 'Sample sales' : 'Actual') + '</span><b>' + rm(revActual, { dp: 0 }) + '</b></div><div class="row between"><span class="muted">Variance</span><b style="color:var(--bad)">' + rm(revActual - revBudget, { dp: 0 }) + ' (' + ((revActual - revBudget) / revBudget * 100).toFixed(1) + '%)</b></div>' :
         '<div class="row between"><span class="muted">Pro-rated budget</span><b>' + rm(decRevenueBudget, { dp: 0 }) + '</b></div><div class="row between"><span class="muted">Illustrative estimate</span><b>' + rm(decRevenueEstimate, { dp: 0 }) + '</b></div><div class="row between"><span class="muted">Assumed variance</span><b>+4.0%</b></div><p class="small muted mt-1">Modelled as pro-rated budget × 1.04; no December revenue actuals are loaded.</p>') + '</div>' +
         '<div class="ai-box mt-2"><div class="row between"><b>' + JSM.IC.spark.replace('width="18"', 'width="16"') + (isDecember ? ' Estimated signals' : ' What stands out') + '</b><span class="badge sim">simulated</span></div><ul class="mt-1">' +
-        (!isDecember ? '<li><b>Food & beverage</b> is 4.5% over budget while sales were under. Prawn and fish prices rose; check the 3 dishes with the highest food cost.</li><li><b>Marketing & vouchers</b> overspent, but the DRAGON10 voucher shows a positive ROI in Rewards.</li><li><b>Utilities</b> above plan: longer opening hours in the festive season.</li>' :
+        (!isDecember && !isBangsar ? '<li><b>Food & beverage</b> is 4.5% over budget while sales were under. Prawn and fish prices rose; check the 3 dishes with the highest food cost.</li><li><b>Marketing & vouchers</b> overspent, but the DRAGON10 voucher shows a positive ROI in Rewards.</li><li><b>Utilities</b> above plan: longer opening hours in the festive season.</li>' :
+        !isDecember ? '<li>Bangsar expenses are modelled from SS15 figures using outlet scaling assumptions; they are not posted cost actuals.</li><li>Bangsar sample sales are ' + rm(revActual, { dp: 0 }) + ', but no expense actuals are loaded, so cost variance is not verified.</li><li>Upload Bangsar invoices and payroll records before making spending decisions.</li>' :
         '<li><b>Food & beverage and utilities</b> are estimated above their pro-rated budgets using November run rates and seasonal factors.</li><li><b>Marketing & vouchers</b> estimate includes a 30% seasonal uplift; it is not a posted December spend.</li><li><b>Revenue</b> is a 4% planning uplift, not observed sales.</li>') + '</ul>' +
         '<p class="hint" style="margin:6px 0 0">Decision support only, not financial advice.</p></div>';
       var crow = rows.filter(function (r) { return r.budget || r.actual; });
-      var chart = '<div class="card mt-2"><h3>Budget vs ' + (isDecember ? 'estimate' : 'actual') + ' by category</h3>' + JSM.barChart(crow.map(function (r) { return { label: r.cat.split(' ')[0], detail: r.cat, value: r.actual, color: r.actual > r.budget * 1.005 ? '#c0392b' : '#3e6a85' }; }), { compare: crow.map(function (r) { return r.budget; }), compareNames: [isDecember ? 'Estimate' : 'Actual', 'Budget'], period: isDecember ? '1–7 Dec 2026 estimate' : 'November 2026', h: 220, aria: 'Budget vs ' + (isDecember ? 'estimate' : 'actual') }) +
-        '<div class="legend"><span><i style="background:#3e6a85"></i>' + (isDecember ? 'Estimate' : 'Actual') + ' (red = over)</span><span><i style="background:#89cff0"></i>Budget</span></div></div>';
-      return seg + table + (isDecember ? '<p class="hint mt-1">No December cost actuals are supplied. Daily-cost estimates = November actual ÷ 30 × 7, with food +3%, utilities +12% and marketing +30% factors. Fixed costs use the November amount when due by 7 Dec; December budgets are prorated by 7/31.</p>' : '<p class="hint mt-1">Tip: edit a budget figure and the variance updates. Saved in this browser only.</p>') +
+      var chartLabel = estimateCosts ? 'estimate' : 'actual';
+      var chart = '<div class="card mt-2"><h3>Budget vs ' + chartLabel + ' by category</h3>' + JSM.barChart(crow.map(function (r) { return { label: r.cat.split(' ')[0], detail: r.cat, value: r.actual, color: r.actual > r.budget * 1.005 ? '#c0392b' : '#3e6a85' }; }), { compare: crow.map(function (r) { return r.budget; }), compareNames: [estimateCosts ? 'Estimate' : 'Actual', 'Budget'], period: isDecember ? '1–7 Dec 2026 estimate' : (isBangsar ? 'November 2026 cost estimate' : 'November 2026'), h: 220, aria: 'Budget vs ' + chartLabel }) +
+        '<div class="legend"><span><i style="background:#3e6a85"></i>' + (estimateCosts ? 'Estimate' : 'Actual') + ' (red = over)</span><span><i style="background:#89cff0"></i>Budget</span></div></div>';
+      var note = isDecember
+        ? '<p class="hint mt-1">No December cost actuals are supplied. Daily-cost estimates = November baseline ÷ 30 × 7, with food +3%, utilities +12% and marketing +30% factors. Fixed costs use the November amount when due by 7 Dec; December budgets are prorated by 7/31.' + (isBangsar ? ' Bangsar uses modelled November costs, scaled from SS15 using 0.76× sales and 0.74× fixed-cost assumptions.' : '') + '</p>'
+        : isBangsar
+          ? '<p class="hint mt-1">Bangsar expense actuals are not supplied. These illustrative estimates scale SS15 variable-cost categories by 0.76× sales and staff, rent and loan categories by 0.74× fixed costs; the budget is scaled using the same assumptions. Bangsar sample sales are shown separately. Upload actual expenses to validate.</p>'
+          : '<p class="hint mt-1">Tip: edit a budget figure and the variance updates. Saved in this browser only.</p>';
+      return seg + table + note +
         '<div class="split-2">' + chart + '<div class="mt-2">' + side + '</div></div>' + ILLUS;
     },
     bind: function (c) {
       $$('[data-m]').forEach(function (b) { b.addEventListener('click', function () { store.set('mbmonth', b.getAttribute('data-m')); c.rerender(); }); });
       $$('[data-bud]').forEach(function (i) {
-        i.addEventListener('change', function () { var v = Math.max(0, +i.value || 0); c.setSt(function (s) { s.budget = s.budget || {}; s.budget[i.getAttribute('data-bud')] = v; }); c.rerender(); });
+        i.addEventListener('change', function () { var v = Math.max(0, +i.value || 0), key = c.outlet + ':' + i.getAttribute('data-bud'); c.setSt(function (s) { s.budget = s.budget || {}; s.budget[key] = v; }); c.rerender(); });
       });
     }
   };
