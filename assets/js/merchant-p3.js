@@ -49,25 +49,60 @@
   // LABOUR COST
   // =========================================================
   P.labour = {
-    title: 'Labour cost', sub: 'Wages-only labour cost against sales · SS15 · 30 Nov–6 Dec 2026',
-    html: function () {
-      var L = M.labour, ts = 0, tc = 0, th = 0;
+    title: 'Labour cost', sub: 'Wages-only labour cost against sales · 30 Nov–6 Dec 2026',
+    html: function (c) {
+      var outletFilter = c.labourOutletFilter || 'all';
+      if (['all', 'ss15', 'bangsar'].indexOf(outletFilter) === -1) outletFilter = c.labourOutletFilter = 'all';
+      var outlet = outletFilter === 'ss15' ? 'SS15 Subang' : outletFilter === 'bangsar' ? 'Bangsar' : null;
+      var grouped = {};
+      M.labour.filter(function (d) { return !outlet || d.outlet === outlet; }).forEach(function (d) {
+        var row = grouped[d.date] || (grouped[d.date] = { day: d.day, date: d.date, sales: 0, hours: 0, cost: 0 });
+        row.sales += d.sales;
+        row.hours += d.hours;
+        row.cost += d.cost;
+      });
+      var L = Object.keys(grouped).sort().map(function (date) { return grouped[date]; });
+      var overtimeAlerts = M.labourOvertime.filter(function (d) {
+        return d.hours > 45 && (!outlet || d.outlet === outlet);
+      });
+      var ts = 0, tc = 0, th = 0;
       L.forEach(function (d) { ts += d.sales; tc += d.cost; th += d.hours; });
       var TARGET = 30;
-      return '<div class="kpi-grid mb-2"><div class="card stat"><div class="label">Labour cost (7 days)</div><div class="value">' + JSM.rm0(tc) + '</div><div class="delta muted">' + th + ' staff hours</div></div>' +
-        '<div class="card stat"><div class="label">Labour cost %</div><div class="value">' + (tc / ts * 100).toFixed(1) + '%</div><div class="delta muted">target under ' + TARGET + '%</div></div>' +
-        '<div class="card stat"><div class="label">Sales per labour hour</div><div class="value">' + rm(ts / th) + '</div><div class="delta muted">higher is better</div></div>' +
-        '<div class="card stat"><div class="label">Overtime alerts</div><div class="value" style="color:var(--warn)">3</div><div class="delta muted">staff above 45 hours this week</div></div></div>' +
+      var labourPct = ts ? tc / ts * 100 : 0, salesPerHour = th ? ts / th : 0;
+      var overTargetDays = L.filter(function (d) { return d.cost / d.sales * 100 > TARGET; }).map(function (d) {
+        return d.day + ' (' + (d.cost / d.sales * 100).toFixed(1) + '%)';
+      });
+      var suggestion = (outlet ? outlet + ' weekly labour is ' : 'Both outlets have a combined weekly labour rate of ') + labourPct.toFixed(1) + '%. ' +
+        (overTargetDays.length ? 'Daily labour exceeds ' + TARGET + '% on ' + overTargetDays.join(', ') + '.' : 'Daily labour is within the ' + TARGET + '% target.') +
+        ' ' + overtimeAlerts.length + ' staff exceeded 45 hours this week.';
+      return '<div class="labour-outlet-filter row mb-2" role="group" aria-label="Filter labour data by outlet">' +
+        [['all', 'All'], ['ss15', 'SS15 Subang'], ['bangsar', 'Bangsar']].map(function (item) {
+          var active = outletFilter === item[0];
+          return '<button class="btn btn-outline btn-sm' + (active ? ' active' : '') + '" type="button" data-labour-outlet="' + item[0] + '" aria-pressed="' + active + '">' + item[1] + '</button>';
+        }).join('') + '</div>' +
+        '<div class="kpi-grid mb-2"><div class="card stat"><div class="label">Labour cost (7 days)</div><div class="value">' + JSM.rm0(tc) + '</div><div class="delta muted">' + th + ' staff hours</div></div>' +
+        '<div class="card stat"><div class="label">Labour cost %</div><div class="value">' + labourPct.toFixed(1) + '%</div><div class="delta muted">target under ' + TARGET + '%</div></div>' +
+        '<div class="card stat"><div class="label">Sales per labour hour</div><div class="value">' + rm(salesPerHour) + '</div><div class="delta muted">higher is better</div></div>' +
+        '<div class="card stat"><div class="label">Overtime alerts</div><div class="value" style="color:var(--warn)">' + overtimeAlerts.length + '</div><div class="delta muted">staff above 45 hours this week</div></div></div>' +
         '<div class="split-2"><div class="card"><h3>Labour cost % by day</h3>' +
         JSM.barChart(L.map(function (d) { var p = d.cost / d.sales * 100; return { label: d.day, date: d.date, value: Math.round(p * 10) / 10, color: p > TARGET ? '#c0392b' : '#3e6a85' }; }), { money: false, suffix: '%', seriesName: 'Labour cost', h: 220, aria: 'Labour cost percent by day' }) +
         '<div class="legend"><span><i style="background:#3e6a85"></i>At or under ' + TARGET + '%</span><span><i style="background:#c0392b"></i>Over ' + TARGET + '%</span></div></div>' +
         '<div class="ai-box"><div class="row between"><b>' + JSM.IC.spark.replace('width="18"', 'width="16"') + ' Suggestion</b><span class="badge sim">simulated</span></div>' +
-        '<p class="small mt-1">Monday to Wednesday lunch runs above ' + TARGET + '% labour cost while Saturday dinner is stretched.</p><ul><li>Move one server shift from Monday lunch to Saturday dinner.</li><li>Use part-timers for the Chinese New Year weeks instead of overtime.</li><li>Re-check after 2 weeks: target sales per labour hour above RM70.</li></ul>' +
+        '<p class="small mt-1">' + esc(suggestion) + '</p><ul><li>' + (overTargetDays.length ? 'Review staffing on ' + esc(overTargetDays.map(function (d) { return d.split(' (')[0]; }).join(', ')) + ' and align planned hours with sales demand.' : 'Maintain current staffing while monitoring daily labour against the target.') + '</li>' +
+        '<li>Confirm overtime hours and rotate shifts where practical.</li><li>Sales per labour hour is ' + rm(salesPerHour) + (salesPerHour < 70 ? ', below' : ', at or above') + ' the RM70 benchmark.</li></ul>' +
         '<p class="hint" style="margin:6px 0 0">Decision support only. Follow employment law on hours and overtime.</p></div></div>' +
         '<div class="card mt-2" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>Day</th><th class="num">Sales</th><th class="num">Staff hours</th><th class="num">Labour cost</th><th class="num">Labour %</th><th class="num">Sales / labour hour</th></tr></thead><tbody>' +
         L.map(function (d) { var p = d.cost / d.sales * 100; return '<tr><td>' + d.day + '</td><td class="num">' + JSM.rm0(d.sales) + '</td><td class="num">' + d.hours + '</td><td class="num">' + JSM.rm0(d.cost) + '</td><td class="num ' + (p > TARGET ? 'bad-t' : '') + '"><b>' + p.toFixed(1) + '%</b></td><td class="num">' + rm(d.sales / d.hours) + '</td></tr>'; }).join('') +
-        '<tr class="total"><td>Week</td><td class="num">' + JSM.rm0(ts) + '</td><td class="num">' + th + '</td><td class="num">' + JSM.rm0(tc) + '</td><td class="num">' + (tc / ts * 100).toFixed(1) + '%</td><td class="num">' + rm(ts / th) + '</td></tr></tbody></table></div></div>' +
+        '<tr class="total"><td>Week total</td><td class="num">' + JSM.rm0(ts) + '</td><td class="num">' + th + '</td><td class="num">' + JSM.rm0(tc) + '</td><td class="num">' + labourPct.toFixed(1) + '%</td><td class="num">' + rm(salesPerHour) + '</td></tr></tbody></table></div></div>' +
         '<p class="hint mt-1">Labour cost here is <b>wages only, before EPF, SOCSO and EIS</b>. The Outlets page uses full monthly payroll including these contributions, so its labour cost % is higher.</p>' + ILLUS;
+    },
+    bind: function (c) {
+      $$('[data-labour-outlet]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          c.labourOutletFilter = b.getAttribute('data-labour-outlet');
+          c.rerender();
+        });
+      });
     }
   };
 
@@ -78,17 +113,32 @@
     title: 'Verified feedback', sub: 'Only diners whose payment was verified can leave feedback, so reviews can’t be faked',
     html: function (c) {
       var replies = c.st().replies || {};
-      var F = M.feedback, avg = F.reduce(function (a, f) { return a + f.rating; }, 0) / F.length;
+      var outletFilter = c.feedbackOutletFilter || 'all';
+      if (['all', 'ss15', 'bangsar'].indexOf(outletFilter) === -1) outletFilter = c.feedbackOutletFilter = 'all';
+      var selectedOutlet = outletFilter === 'ss15' ? 'SS15 Subang' : outletFilter === 'bangsar' ? 'Bangsar' : null;
+      var reviews = M.feedback.map(function (f, index) {
+        return { review: f, index: index, outlet: f.outlet === 'SS15' ? 'SS15 Subang' : f.outlet };
+      }).filter(function (row) { return !selectedOutlet || row.outlet === selectedOutlet; });
+      var F = reviews.map(function (row) { return row.review; });
+      var avg = F.length ? F.reduce(function (a, f) { return a + f.rating; }, 0) / F.length : 0;
+      var responseCount = reviews.filter(function (row) { return !!replies[row.index]; }).length;
+      var responseRate = F.length ? Math.round(responseCount / F.length * 100) : 0;
       var tags = {};
       F.forEach(function (f) { f.tags.forEach(function (t) { tags[t] = (tags[t] || 0) + 1; }); });
+      var tagNames = Object.keys(tags).sort(function (a, b) { return tags[b] - tags[a]; });
       var stars = function (n) { return '<span class="stars">' + '★★★★★'.slice(0, n) + '<span style="color:#d8e2e8">' + '★★★★★'.slice(0, 5 - n) + '</span></span>'; };
-      return '<div class="kpi-grid mb-2"><div class="card stat"><div class="label">Average rating (7 days)</div><div class="value">' + avg.toFixed(1) + ' / 5</div><div class="delta">' + stars(Math.round(avg)) + '</div></div>' +
+      return '<div class="feedback-outlet-filter row mb-2" role="group" aria-label="Filter feedback by outlet">' +
+        [['all', 'All'], ['ss15', 'SS15 Subang'], ['bangsar', 'Bangsar']].map(function (item) {
+          var active = outletFilter === item[0];
+          return '<button class="btn btn-outline btn-sm' + (active ? ' active' : '') + '" type="button" data-feedback-outlet="' + item[0] + '" aria-pressed="' + active + '">' + item[1] + '</button>';
+        }).join('') + '</div>' +
+        '<div class="kpi-grid mb-2"><div class="card stat"><div class="label">Average rating (7 days)</div><div class="value">' + avg.toFixed(1) + ' / 5</div><div class="delta">' + stars(Math.round(avg)) + '</div></div>' +
         '<div class="card stat"><div class="label">Verified reviews</div><div class="value">' + F.length + '</div><div class="delta muted">100% linked to a paid bill</div></div>' +
-        '<div class="card stat"><div class="label">Response rate</div><div class="value">' + Math.round(Object.keys(replies).length / F.length * 100) + '%</div><div class="delta muted">reply to build loyalty</div></div>' +
-        '<div class="card stat"><div class="label">Most mentioned</div><div class="value" style="font-size:1.1rem;margin-top:10px">' + Object.keys(tags).sort(function (a, b) { return tags[b] - tags[a]; })[0] + '</div><div class="delta muted">' + Object.keys(tags).map(function (t) { return t + ' ' + tags[t]; }).join(' · ') + '</div></div></div>' +
-        F.map(function (f, i) {
-          var r = replies[i];
-          return '<div class="card mb-2"><div class="row between"><div class="row nowrap"><span class="av b" style="width:36px;height:36px">' + esc(f.name.split(' ').map(function (x) { return x[0]; }).join('').slice(0, 2)) + '</span><div><b>' + esc(f.name) + '</b><div class="small muted">' + esc(f.date) + ' · ' + esc(f.outlet) + '</div></div></div>' +
+        '<div class="card stat"><div class="label">Response rate</div><div class="value">' + responseRate + '%</div><div class="delta muted">reply to build loyalty</div></div>' +
+        '<div class="card stat"><div class="label">Most mentioned</div><div class="value" style="font-size:1.1rem;margin-top:10px">' + (tagNames[0] || '—') + '</div><div class="delta muted">' + tagNames.map(function (t) { return t + ' ' + tags[t]; }).join(' · ') + '</div></div></div>' +
+        reviews.map(function (row) {
+          var f = row.review, i = row.index, r = replies[i];
+          return '<div class="card mb-2"><div class="row between"><div class="row nowrap"><span class="av b" style="width:36px;height:36px">' + esc(f.name.split(' ').map(function (x) { return x[0]; }).join('').slice(0, 2)) + '</span><div><b>' + esc(f.name) + '</b><div class="small muted">' + esc(f.date) + ' · ' + esc(row.outlet) + '</div></div></div>' +
             '<div class="row">' + stars(f.rating) + '<span class="badge ok">✓ Verified payment</span></div></div>' +
             '<p style="margin:10px 0 6px">' + esc(f.text) + '</p><div class="row">' + f.tags.map(function (t) { return '<span class="chip" style="padding:3px 10px;font-size:.72rem">' + esc(t) + '</span>'; }).join('') + '</div>' +
             (r ? '<div class="alert info mt-2"><span class="alert-ico">↩</span><div><b>Your reply:</b> ' + esc(r) + '</div></div>'
@@ -97,6 +147,12 @@
         '<p class="hint">Diners choose whether to leave feedback after paying. Names are shortened for privacy. Replies are simulated and not posted anywhere.</p>';
     },
     bind: function (c) {
+      $$('[data-feedback-outlet]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          c.feedbackOutletFilter = b.getAttribute('data-feedback-outlet');
+          c.rerender();
+        });
+      });
       $$('[data-reply]').forEach(function (b) {
         b.addEventListener('click', function () {
           var i = b.getAttribute('data-reply'), v = $('[data-reply-in="' + i + '"]').value.trim();

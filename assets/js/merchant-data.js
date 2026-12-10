@@ -140,18 +140,38 @@ window.JS_MDATA = {
     { id: 'o4', table: 'Table 11', type: 'Price mismatch', detail: 'Kailan billed at RM14.00; menu price RM16.00', value: 2.00, sev: 'grey' }
   ],
   labour: [
-    { day: 'Mon', date: '2026-11-30', sales: 5020, hours: 96,  cost: 1730 },
-    { day: 'Tue', date: '2026-12-01', sales: 5350, hours: 92,  cost: 1650 },
-    { day: 'Wed', date: '2026-12-02', sales: 5480, hours: 92,  cost: 1650 },
-    { day: 'Thu', date: '2026-12-03', sales: 6120, hours: 96,  cost: 1720 },
-    { day: 'Fri', date: '2026-12-04', sales: 8730, hours: 118, cost: 2160 },
-    { day: 'Sat', date: '2026-12-05', sales: 9910, hours: 122, cost: 2290 },
-    { day: 'Sun', date: '2026-12-06', sales: 8240, hours: 116, cost: 2120 }
+    { outlet: 'SS15 Subang', day: 'Mon', date: '2026-11-30', sales: 5020, hours: 96,  cost: 1730 },
+    { outlet: 'SS15 Subang', day: 'Tue', date: '2026-12-01', sales: 5350, hours: 92,  cost: 1650 },
+    { outlet: 'SS15 Subang', day: 'Wed', date: '2026-12-02', sales: 5480, hours: 92,  cost: 1650 },
+    { outlet: 'SS15 Subang', day: 'Thu', date: '2026-12-03', sales: 6120, hours: 96,  cost: 1720 },
+    { outlet: 'SS15 Subang', day: 'Fri', date: '2026-12-04', sales: 8730, hours: 118, cost: 2160 },
+    { outlet: 'SS15 Subang', day: 'Sat', date: '2026-12-05', sales: 9910, hours: 122, cost: 2290 },
+    { outlet: 'SS15 Subang', day: 'Sun', date: '2026-12-06', sales: 8240, hours: 116, cost: 2120 },
+    { outlet: 'Bangsar', day: 'Mon', date: '2026-11-30', sales: 4680, hours: 92,  cost: 1650 },
+    { outlet: 'Bangsar', day: 'Tue', date: '2026-12-01', sales: 4900, hours: 90,  cost: 1650 },
+    { outlet: 'Bangsar', day: 'Wed', date: '2026-12-02', sales: 5400, hours: 94,  cost: 1740 },
+    { outlet: 'Bangsar', day: 'Thu', date: '2026-12-03', sales: 6300, hours: 100, cost: 1840 },
+    { outlet: 'Bangsar', day: 'Fri', date: '2026-12-04', sales: 9200, hours: 124, cost: 2320 },
+    { outlet: 'Bangsar', day: 'Sat', date: '2026-12-05', sales: 10800, hours: 132, cost: 2520 },
+    { outlet: 'Bangsar', day: 'Sun', date: '2026-12-06', sales: 8600, hours: 120, cost: 2200 }
+  ],
+  labourOvertime: [
+    { outlet: 'SS15 Subang', hours: 48 },
+    { outlet: 'SS15 Subang', hours: 47 },
+    { outlet: 'SS15 Subang', hours: 46 },
+    { outlet: 'Bangsar', hours: 48 },
+    { outlet: 'Bangsar', hours: 46 }
   ],
   feedback: [
     { name: 'Mei Ling T.', rating: 5, date: '6 Dec', outlet: 'Bangsar', text: 'Splitting the bill took one minute. Salted egg prawns were excellent.', tags: ['Bill splitting', 'Food'] },
     { name: 'Hafiz R.',    rating: 4, date: '6 Dec', outlet: 'SS15',    text: 'Good food. Waited a while for our second round of drinks.', tags: ['Service speed'] },
     { name: 'Priya K.',    rating: 3, date: '5 Dec', outlet: 'SS15',    text: 'Tilapia was slightly overcooked. Staff fixed it quickly.', tags: ['Food', 'Staff'] },
-    { name: 'Daniel L.',   rating: 5, date: '4 Dec', outlet: 'Bangsar', text: 'The RM10 voucher was applied automatically. Will come back.', tags: ['Vouchers'] }
+    { name: 'Daniel L.',   rating: 5, date: '4 Dec', outlet: 'Bangsar', text: 'The RM10 voucher was applied automatically. Will come back.', tags: ['Vouchers'] },
+    { name: 'Aisha M.',    rating: 5, date: '7 Dec', outlet: 'SS15',    text: 'The sambal was fresh and our group split the bill without any hassle.', tags: ['Food', 'Bill splitting'] },
+    { name: 'Jason W.',    rating: 4, date: '7 Dec', outlet: 'SS15',    text: 'Staff helped us divide the bill quickly, though one side dish arrived late.', tags: ['Bill splitting', 'Service speed'] },
+    { name: 'Nurul A.',    rating: 5, date: '8 Dec', outlet: 'SS15',    text: 'The final total matched the menu and everything tasted great.', tags: ['Pricing', 'Food'] },
+    { name: 'Rebecca C.',  rating: 4, date: '7 Dec', outlet: 'Bangsar', text: 'Our food arrived hot, but we waited a few minutes for water.', tags: ['Food', 'Service speed'] },
+    { name: 'Amir Z.',     rating: 5, date: '7 Dec', outlet: 'Bangsar', text: 'Shared payment went through smoothly and everyone could see their share.', tags: ['Payments', 'Bill splitting'] },
+    { name: 'Chloe P.',    rating: 4, date: '8 Dec', outlet: 'Bangsar', text: 'The voucher was easy to use, though I had to look around for its terms.', tags: ['Vouchers', 'Clarity'] }
   ]
 };
