@@ -594,9 +594,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .slider-row b { font-variant-numeric: tabular-nums; }
 .price-big { font-size: 2.4rem; font-weight: 700; letter-spacing: -.02em; }
 .stars { color: #e0a33a; letter-spacing: 2px; }
-.feedback-outlet-filter .btn, .labour-outlet-filter .btn { background: #fff; border-color: #E2E8F0; color: var(--ink-2); }
-.feedback-outlet-filter .btn.active, .labour-outlet-filter .btn.active { background: #1D6F91; border-color: #1D6F91; color: #fff; }
-.feedback-outlet-filter .btn:not(.active):hover, .labour-outlet-filter .btn:not(.active):hover { background: #fff; border-color: #cbd5e1; color: var(--ink); }
+.feedback-outlet-filter .btn, .labour-outlet-filter .btn, .orders-outlet-filter .btn { background: #fff; border-color: #E2E8F0; color: var(--ink-2); }
+.feedback-outlet-filter .btn.active, .labour-outlet-filter .btn.active, .orders-outlet-filter .btn.active { background: #1D6F91; border-color: #1D6F91; color: #fff; }
+.feedback-outlet-filter .btn:not(.active):hover, .labour-outlet-filter .btn:not(.active):hover, .orders-outlet-filter .btn:not(.active):hover { background: #fff; border-color: #cbd5e1; color: var(--ink); }
 .ok-t { color: var(--ok); } .bad-t { color: var(--bad); } .warn-t { color: var(--warn); }
 details > summary { cursor: pointer; }
 /* simple centred page (employer verify, health check, demo guide) */

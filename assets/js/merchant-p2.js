@@ -114,50 +114,94 @@
   // =========================================================
   // DAILY CLOSING (OCR)
   // =========================================================
-  function zReportSVG() {
-    var C = M.closing, y = 96, rows = '';
+  function closingData(outletId) {
+    return outletId === 'bangsar' ? M.closingBangsar : M.closing;
+  }
+  function closingRows(state, outletId) {
+    return (state.closings || []).filter(function (d) { return (d.outlet || 'ss15') === outletId; });
+  }
+  function closingPhase(outletId) {
+    return outletId === 'ss15' ? store.get('mclosePhase', 'upload') : (store.get('mclosePhaseByOutlet', {})[outletId] || 'upload');
+  }
+  function setClosingPhase(outletId, phase) {
+    if (outletId === 'ss15') { store.set('mclosePhase', phase); return; }
+    var phases = store.get('mclosePhaseByOutlet', {});
+    phases[outletId] = phase;
+    store.set('mclosePhaseByOutlet', phases);
+  }
+  function closingCash(outletId, report) {
+    if (outletId === 'ss15') return store.get('mcloseCash', report.lines[3].v);
+    var cashByOutlet = store.get('mcloseCashByOutlet', {});
+    return Object.prototype.hasOwnProperty.call(cashByOutlet, outletId) ? cashByOutlet[outletId] : report.lines[3].v;
+  }
+  function setClosingCash(outletId, value) {
+    if (outletId === 'ss15') { store.set('mcloseCash', value); return; }
+    var cashByOutlet = store.get('mcloseCashByOutlet', {});
+    cashByOutlet[outletId] = value;
+    store.set('mcloseCashByOutlet', cashByOutlet);
+  }
+  function clearClosingCash(outletId) {
+    if (outletId === 'ss15') { store.remove('mcloseCash'); return; }
+    var cashByOutlet = store.get('mcloseCashByOutlet', {});
+    delete cashByOutlet[outletId];
+    store.set('mcloseCashByOutlet', cashByOutlet);
+  }
+  function closingDateLabel(date) {
+    var p = date.split('-'), months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return parseInt(p[2], 10) + ' ' + months[parseInt(p[1], 10) - 1] + ' ' + p[0];
+  }
+  function closingDateSlash(date) {
+    return date.split('-').reverse().join('/');
+  }
+  function zReportSVG(C) {
+    var y = 96, rows = '';
     C.lines.forEach(function (l) {
       rows += '<text x="18" y="' + y + '">' + esc(l.k.toUpperCase()) + '</text><text x="222" y="' + y + '" text-anchor="end">' + (l.count ? l.v : l.v.toFixed(2)) + '</text>';
       y += 18;
     });
     return '<svg viewBox="0 0 240 ' + (y + 40) + '" style="width:100%;max-width:260px;display:block;margin:0 auto;filter:drop-shadow(0 8px 18px rgba(0,0,0,.25))" role="img" aria-label="Sample daily closing report">' +
       '<rect width="240" height="' + (y + 40) + '" fill="#fffdf6"/><g font-family="Courier New, monospace" font-size="10" fill="#333">' +
-      '<text x="120" y="22" text-anchor="middle" font-weight="700">DRAGON ONE DINING</text><text x="120" y="36" text-anchor="middle">SS15 SUBANG (fictional)</text>' +
-      '<text x="18" y="58">Z-REPORT ' + C.reportNo + '</text><text x="222" y="58" text-anchor="end">07/12/2026</text>' +
+      '<text x="120" y="22" text-anchor="middle" font-weight="700">DRAGON ONE DINING</text><text x="120" y="36" text-anchor="middle">' + esc(C.outlet.toUpperCase()) + ' (fictional)</text>' +
+      '<text x="18" y="58">Z-REPORT ' + esc(C.reportNo) + '</text><text x="222" y="58" text-anchor="end">' + closingDateSlash(C.date) + '</text>' +
       '<line x1="18" x2="222" y1="70" y2="70" stroke="#999" stroke-dasharray="3 2"/>' + rows +
       '<line x1="18" x2="222" y1="' + (y - 8) + '" y2="' + (y - 8) + '" stroke="#999" stroke-dasharray="3 2"/>' +
       '<text x="120" y="' + (y + 12) + '" text-anchor="middle">*** END OF DAY ***</text></g></svg>';
   }
   P['daily-closing'] = {
     title: 'Daily closing (OCR)', sub: 'Sample data as of 8 Dec 2026 · upload an end-of-day report to compare reported sales and payments',
+    outlet: true,
     html: function (c) {
-      var s = c.st(), C = M.closing;
-      var phase = store.get('mclosePhase', 'upload');
-      var done = (s.closings || []);
-      var history = '<div class="card mt-2"><h3>Uploaded reports · SS15</h3><div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Report</th><th>Uploaded</th><th>Check</th></tr></thead><tbody>' +
-        done.map(function (d) { return '<tr><td>7 Dec 2026</td><td>' + esc(d.reportNo) + '</td><td>' + esc(d.time) + '</td><td>' + (d.cashDiff ? '<span class="badge warn">Cash ' + rm(d.cashDiff) + '</span>' : '<span class="badge ok">Matched</span>') + '</td></tr>'; }).join('') +
-        '<tr><td>6 Dec 2026</td><td>Z-0340</td><td>6 Dec, 11:48 pm</td><td><span class="badge ok">Matched</span></td></tr>' +
-        '<tr><td>5 Dec 2026</td><td>Z-0339</td><td>6 Dec, 12:05 am</td><td><span class="badge ok">Matched</span></td></tr></tbody></table></div></div>';
+      var s = c.st(), outletId = c.outlet, C = closingData(outletId);
+      var phase = closingPhase(outletId);
+      var done = closingRows(s, outletId);
+      var past = outletId === 'ss15' ? [
+        { date: '2026-12-06', reportNo: 'Z-0340', time: '6 Dec, 11:48 pm', cashDiff: 0 },
+        { date: '2026-12-05', reportNo: 'Z-0339', time: '6 Dec, 12:05 am', cashDiff: 0 }
+      ] : M.closingHistoryBangsar;
+      var history = '<div class="card mt-2"><h3>Uploaded reports · ' + esc(C.outlet) + '</h3><div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Report</th><th>Uploaded</th><th>Check</th></tr></thead><tbody>' +
+        done.map(function (d) { return '<tr><td>' + closingDateLabel(d.date || C.date) + '</td><td>' + esc(d.reportNo) + '</td><td>' + esc(d.time) + '</td><td>' + (d.cashDiff ? '<span class="badge warn">Cash ' + rm(d.cashDiff) + '</span>' : '<span class="badge ok">Matched</span>') + '</td></tr>'; }).join('') +
+        past.map(function (d) { return '<tr><td>' + closingDateLabel(d.date) + '</td><td>' + esc(d.reportNo) + '</td><td>' + esc(d.time) + '</td><td>' + (d.cashDiff ? '<span class="badge warn">Cash ' + rm(d.cashDiff) + '</span>' : '<span class="badge ok">Matched</span>') + '</td></tr>'; }).join('') +
+        '</tbody></table></div></div>';
 
       if (phase === 'upload') {
         return '<div class="split-2"><div class="card"><h3>Upload yesterday’s closing report</h3>' +
           '<label class="upload" for="z-file"><div class="icon" style="margin:0 auto 10px">' + JSM.IC.closing + '</div><b>Take a photo or upload the Z-report</b><div class="small muted">JPG, PNG or PDF · stays in this browser</div>' +
           '<input id="z-file" type="file" accept="image/*,.pdf" class="hidden"></label>' +
-          '<button class="btn btn-primary btn-block mt-2" data-sample>Use the sample report (SS15 · 7 Dec · ' + C.reportNo + ')</button>' +
+          '<button class="btn btn-primary btn-block mt-2" data-sample>Use the sample report (' + esc(C.outlet) + ' · ' + closingDateLabel(C.date) + ' · ' + esc(C.reportNo) + ')</button>' +
           '<p class="hint mt-1">Text recognition (OCR) is simulated: any upload returns the sample report’s figures.</p></div>' +
           '<div class="card soft"><h3>Why upload it?</h3><ul class="small" style="padding-left:18px;line-height:1.8;margin:0"><li>Adds an observed daily datapoint when sales are entered from files or standalone billing</li><li>Catches cash shortages and missing sales the same morning</li><li>Reduces uncertainty for that day; estimated supplier costs may still keep readiness at Estimated</li><li>Blocks double uploads so sales are never counted twice</li></ul></div></div>' + history;
       }
       if (phase === 'scanning') {
-        return '<div class="split-2"><div class="card"><div style="position:relative">' + zReportSVG() + '<div class="scan-line" style="position:absolute;left:10%;right:10%;height:3px;background:var(--baby);box-shadow:0 0 18px var(--baby);animation:scan 1.2s ease-in-out infinite alternate"></div></div>' +
+        return '<div class="split-2"><div class="card"><div style="position:relative">' + zReportSVG(C) + '<div class="scan-line" style="position:absolute;left:10%;right:10%;height:3px;background:var(--baby);box-shadow:0 0 18px var(--baby);animation:scan 1.2s ease-in-out infinite alternate"></div></div>' +
           spin('Reading totals and payment breakdown… (simulated)') + '</div><div></div></div>';
       }
       if (phase === 'dup') {
         var prev = done.filter(function (d) { return d.reportNo === C.reportNo; })[0];
-        return '<div class="alert bad"><span class="alert-ico">⛔</span><div><b>Duplicate upload blocked.</b> Report ' + C.reportNo + ' for SS15 on 7 Dec was already uploaded at ' + esc(prev ? prev.time : 'earlier') + '. Uploading it again would count ' + rm(C.lines[2].v) + ' of sales twice.' +
+        return '<div class="alert bad"><span class="alert-ico">⛔</span><div><b>Duplicate upload blocked.</b> Report ' + esc(C.reportNo) + ' for ' + esc(C.outlet) + ' on ' + closingDateLabel(C.date) + ' was already uploaded at ' + esc(prev ? prev.time : 'earlier') + '. Uploading it again would count ' + rm(C.lines[2].v) + ' of sales twice.' +
           '<div class="row mt-1"><button class="btn btn-sm btn-outline" data-cancel>Keep the original</button><button class="btn btn-sm btn-ghost" data-replace>Replace the original (re-check)</button></div></div></div>' + history;
       }
       // review
-      var cash = store.get('mcloseCash', C.lines[3].v);
+      var cash = closingCash(outletId, C);
       var rowsH = C.lines.map(function (l, i) {
         var val = l.k === 'Cash' ? cash : l.v;
         var low = l.conf < 90;
@@ -166,36 +210,36 @@
           '<td><span class="badge ' + (low ? 'warn' : 'ok') + '">' + l.conf + '%' + (low ? ' · please check' : '') + '</span></td><td>' + check + '</td></tr>';
       }).join('');
       var diff = Math.round((cash - C.lines[3].pos) * 100) / 100;
-      return '<div class="split-2"><div class="card" style="padding:0"><div style="padding:16px 18px 0"><h3>Extracted figures · ' + C.reportNo + ' · SS15 · 7 Dec</h3><p class="small muted">Low-confidence lines are highlighted. Fix anything that looks wrong.</p></div>' +
+      return '<div class="split-2"><div class="card" style="padding:0"><div style="padding:16px 18px 0"><h3>Extracted figures · ' + esc(C.reportNo) + ' · ' + esc(C.outlet) + ' · ' + closingDateLabel(C.date) + '</h3><p class="small muted">Low-confidence lines are highlighted. Fix anything that looks wrong.</p></div>' +
         '<div class="table-wrap"><table class="table"><thead><tr><th>Line</th><th class="num">Value</th><th>OCR confidence</th><th>Check vs source</th></tr></thead><tbody>' + rowsH + '</tbody></table></div>' +
         '<div style="padding:14px 18px">' + (Math.abs(diff) >= 0.005 ? '<div class="alert warn mb-2"><span class="alert-ico">⚠️</span><div><b>Cash ' + (diff < 0 ? 'short' : 'over') + ' by ' + rm(Math.abs(diff)) + '</b> compared with the source cash figure. Check the till count and any cash refunds before confirming.</div></div>' : '<div class="alert ok mb-2"><span class="alert-ico">✓</span><div>All payment totals match the source report.</div></div>') +
         '<div class="row"><button class="btn btn-primary" data-confirm-close>Confirm and save</button><button class="btn btn-ghost" data-cancel>Cancel</button></div></div></div>' +
-        '<div class="card">' + zReportSVG() + '<p class="hint center mt-1">Sample report (fictional)</p></div></div>';
+        '<div class="card">' + zReportSVG(C) + '<p class="hint center mt-1">Sample report (fictional)</p></div></div>';
     },
     bind: function (c) {
+      var outletId = c.outlet, C = closingData(outletId);
       function startScan() {
-        var C = M.closing;
-        if ((c.st().closings || []).some(function (d) { return d.reportNo === C.reportNo; })) { store.set('mclosePhase', 'dup'); c.rerender(); return; }
-        store.set('mclosePhase', 'scanning'); c.rerender();
+        if (closingRows(c.st(), outletId).some(function (d) { return d.reportNo === C.reportNo; })) { setClosingPhase(outletId, 'dup'); c.rerender(); return; }
+        setClosingPhase(outletId, 'scanning'); c.rerender();
       }
       // the scanning screen moves on by itself (also after a page reload)
-      if (store.get('mclosePhase') === 'scanning') setTimeout(function () { if (store.get('mclosePhase') === 'scanning') { store.set('mclosePhase', 'review'); c.rerender(); } }, 1900);
+      if (closingPhase(outletId) === 'scanning') setTimeout(function () { if (closingPhase(outletId) === 'scanning') { setClosingPhase(outletId, 'review'); c.rerender(); } }, 1900);
       var smp = $('[data-sample]'); if (smp) smp.addEventListener('click', startScan);
       var f = $('#z-file'); if (f) f.addEventListener('change', function () { if (f.files && f.files[0]) startScan(); });
-      $$('[data-cancel]').forEach(function (b) { b.addEventListener('click', function () { store.set('mclosePhase', 'upload'); store.remove('mcloseCash'); c.rerender(); }); });
+      $$('[data-cancel]').forEach(function (b) { b.addEventListener('click', function () { setClosingPhase(outletId, 'upload'); clearClosingCash(outletId); c.rerender(); }); });
       var rp = $('[data-replace]');
       if (rp) rp.addEventListener('click', function () {
-        c.setSt(function (s) { s.closings = (s.closings || []).filter(function (d) { return d.reportNo !== M.closing.reportNo; }); });
-        store.set('mclosePhase', 'scanning'); c.rerender();
+        c.setSt(function (s) { s.closings = (s.closings || []).filter(function (d) { return (d.outlet || 'ss15') !== outletId || d.reportNo !== C.reportNo; }); });
+        setClosingPhase(outletId, 'scanning'); c.rerender();
       });
       var cash = $('[data-cash]');
-      if (cash) cash.addEventListener('change', function () { store.set('mcloseCash', +cash.value || 0); c.rerender(); });
+      if (cash) cash.addEventListener('change', function () { setClosingCash(outletId, +cash.value || 0); c.rerender(); });
       var ok = $('[data-confirm-close]');
       if (ok) ok.addEventListener('click', function () {
-        var C = M.closing, v = store.get('mcloseCash', C.lines[3].v), diff = Math.round((v - C.lines[3].pos) * 100) / 100;
+        var v = closingCash(outletId, C), diff = Math.round((v - C.lines[3].pos) * 100) / 100;
         var t = new Date(), time = '8 Dec, ' + ((t.getHours() % 12) || 12) + ':' + ('0' + t.getMinutes()).slice(-2) + (t.getHours() < 12 ? ' am' : ' pm');
-        c.setSt(function (s) { s.closings = (s.closings || []).concat([{ reportNo: C.reportNo, time: time, cashDiff: Math.abs(diff) >= 0.005 ? diff : 0 }]); });
-        store.set('mclosePhase', 'upload'); store.remove('mcloseCash');
+        c.setSt(function (s) { s.closings = (s.closings || []).concat([{ outlet: outletId, date: C.date, reportNo: C.reportNo, time: time, cashDiff: Math.abs(diff) >= 0.005 ? diff : 0 }]); });
+        setClosingPhase(outletId, 'upload'); clearClosingCash(outletId);
         JS.toast('Closing report saved' + (Math.abs(diff) >= 0.005 ? ' · cash difference flagged' : ''));
         c.rerender();
       });
@@ -240,7 +284,7 @@
   // =========================================================
   function sources(id, s) {
     var b = id === 'bangsar';
-    var hasClosing = id === 'ss15' && (s.closings || []).length > 0;
+    var hasClosing = (s.closings || []).some(function (d) { return (d.outlet || 'ss15') === id; });
     return [
       { k: 'Sales & bill data', ess: true, st: 'Complete', note: 'Sample records through 8 Dec 2026; no live POS sync' },
       { k: 'Payment status feed', ess: true, st: 'Complete', note: 'Simulated statuses; live provider feed and fees not confirmed' },

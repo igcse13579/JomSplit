@@ -215,8 +215,8 @@
     return { matched: '<span class="badge ok">Matched</span>', partial: '<span class="badge warn">Partly paid</span>', duplicate: '<span class="badge bad">Duplicate</span>',
       refunded: '<span class="badge grey">Refund matched</span>', open: '<span class="badge warn">Unpaid</span>', resolved: '<span class="badge ok">Resolved</span>', reminded: '<span class="badge warn">Reminder sent</span>' }[s] || s;
   }
-  function settlementRows() {
-    return M.settlements.map(function (s) {
+  function settlementRows(source) {
+    return (source || M.settlements).map(function (s) {
       var exp = Math.round(s.gross * (1 - s.mdrPct / 100) * 100) / 100;
       var diff = s.received == null ? null : Math.round((s.received - exp) * 100) / 100;
       return Object.assign({}, s, { mdr: Math.round(s.gross * s.mdrPct) / 100, expected: exp, diff: diff,
@@ -259,7 +259,7 @@
       if (issues && c.outlet === 'ss15') todo.push(['bad', issues + ' table bill issue(s) to check', 'reconciliation.html', 'Failed, partial or duplicate payments']);
       if (short.length && c.outlet === 'ss15' && !(s.settleRaised)) todo.push(['warn', 'Short settlement: ' + rm(-short[0].diff), 'reconciliation.html#settlements', short[0].date + ' · ' + short[0].channel]);
       if (!s.bangsarBank) todo.push(['bad', 'Upload Bangsar bank statement (Nov)', 'readiness.html', 'Bangsar forecast is paused until then']);
-      if (!(s.closings || []).length) todo.push(['warn', 'Upload yesterday’s closing report', 'daily-closing.html', 'Z-report for 7 Dec · OCR (simulated)']);
+      if (!(s.closings || []).some(function (d) { return (d.outlet || 'ss15') === c.outlet; })) todo.push(['warn', 'Upload yesterday’s closing report', 'daily-closing.html', 'Z-report for 7 Dec · OCR (simulated)']);
       todo.push(['', 'Review promotion ROI', 'rewards.html', 'DRAGON10 voucher is running']);
 
       return welcome + trial +
@@ -301,14 +301,15 @@
   // RECONCILIATION
   // =========================================================
   P.reconciliation = {
-    title: 'Reconciliation', sub: 'Every table bill matched to every diner payment, and every settlement matched to sales', outlet: false,
+    title: 'Reconciliation', sub: 'Every table bill matched to every diner payment, and every settlement matched to sales', outlet: true,
     html: function (c) {
       var s = c.st(), handled = s.recon || {};
+      var outletName = M.outlets[c.outlet].name;
       var tab = location.hash === '#settlements' ? 'settlements' : 'bills';
       var seg = '<div class="seg inline mb-2"><button class="' + (tab === 'bills' ? 'active' : '') + '" data-tab="bills">Table bills (today)</button><button class="' + (tab === 'settlements' ? 'active' : '') + '" data-tab="settlements">Settlements</button></div>';
       var body;
       if (tab === 'bills') {
-        var rows = allBills(), cnt = { matched: 0, issue: 0 };
+        var rows = c.outlet === 'ss15' ? allBills() : M.tableBillsBangsar.slice(), cnt = { matched: 0, issue: 0 };
         var trs = rows.map(function (b) {
           var h = handled[b.bill];
           var st = h || b.status;
@@ -319,18 +320,19 @@
           return '<tr' + (b.live ? ' style="background:var(--baby-50)"' : '') + '><td><b>' + esc(b.table) + '</b>' + (b.live ? ' <span class="badge">live from diner app</span>' : '') + '<div class="small muted">' + esc(b.bill) + '</div></td>' +
             '<td class="num">' + rm(b.total) + '</td><td class="num">' + rm(b.paid) + '</td><td>' + billBadge(st) + '<div class="small muted mt-1">' + esc(b.note) + '</div></td><td>' + act + '</td></tr>';
         }).join('');
-        body = '<div class="kpi-grid mb-2"><div class="card stat"><div class="label">Bills today (SS15)</div><div class="value">' + rows.length + '</div><div class="delta muted">sample bill records · not a live feed</div></div>' +
+        body = '<div class="kpi-grid mb-2"><div class="card stat"><div class="label">Bills today (' + esc(outletName) + ')</div><div class="value">' + rows.length + '</div><div class="delta muted">sample bill records · not a live feed</div></div>' +
           '<div class="card stat"><div class="label">Matched</div><div class="value" style="color:var(--ok)">' + cnt.matched + '</div><div class="delta muted">payments = bill total</div></div>' +
           '<div class="card stat"><div class="label">Need attention</div><div class="value" style="color:var(--bad)">' + cnt.issue + '</div><div class="delta muted">failed, partial or duplicate</div></div>' +
           '<div class="card stat"><div class="label">Reconciliation time</div><div class="value">~2 min</div><div class="delta muted">vs ~45 min by hand (est.)</div></div></div>' +
           '<div class="card" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>Table / bill</th><th class="num">Bill total</th><th class="num">Paid</th><th>Status</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div></div>' +
           '<p class="hint mt-1">Table 8 is linked to the diner app: pay, fail or double-pay there and this row updates. Reminders go through the authorised payment provider.</p>';
       } else {
-        var sr = settlementRows();
+        var sr = settlementRows(c.outlet === 'ss15' ? M.settlements : M.settlementsBangsar);
+        var raisedByOutlet = s.settleRaisedByOutlet || {};
         body = '<div class="alert info mb-2"><span class="alert-ico">ℹ️</span><div>Expected settlement = gross sales − processing fee (MDR). Card settles T+2, e-wallet/QR T+1. JomSplit only reads the status; money goes from the provider straight to your bank.</div></div>' +
           '<div class="card" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>Sales date</th><th>Channel</th><th class="num">Gross</th><th class="num">MDR</th><th class="num">Expected</th><th class="num">Received</th><th class="num">Difference</th><th>Status</th></tr></thead><tbody>' +
           sr.map(function (r) {
-            var raised = r.status === 'short' && s.settleRaised;
+            var raised = r.status === 'short' && (raisedByOutlet[c.outlet] || (c.outlet === 'ss15' && s.settleRaised));
             return '<tr><td>' + r.date + '</td><td>' + r.channel + '</td><td class="num">' + rm(r.gross) + '</td><td class="num">' + rm(-r.mdr) + ' <span class="hint">(' + r.mdrPct + '%)</span></td><td class="num">' + rm(r.expected) + '</td>' +
               '<td class="num">' + (r.received == null ? '–' : rm(r.received)) + '</td><td class="num"' + (r.status === 'short' ? ' style="color:var(--bad);font-weight:600"' : '') + '>' + (r.diff == null ? '–' : rm(r.diff)) + '</td>' +
               '<td>' + (r.status === 'ok' ? '<span class="badge ok">Matched</span>' : r.status === 'pending' ? '<span class="badge grey">' + esc(r.due || 'Pending') + '</span>' :
@@ -351,7 +353,7 @@
         });
       });
       var r = $('[data-raise]');
-      if (r) r.addEventListener('click', function () { c.setSt(function (s) { s.settleRaised = true; }); JS.toast('Case raised with the payment provider (simulated)'); c.rerender(); });
+      if (r) r.addEventListener('click', function () { c.setSt(function (s) { s.settleRaisedByOutlet = s.settleRaisedByOutlet || {}; s.settleRaisedByOutlet[c.outlet] = true; if (c.outlet === 'ss15') s.settleRaised = true; }); JS.toast('Case raised with the payment provider (simulated)'); c.rerender(); });
     }
   };
 

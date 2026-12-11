@@ -81,6 +81,13 @@ window.JS_MDATA = {
     { table: 'Table 12', bill: 'D1-SS15-T12-0410', total: 114.60, payers: 3, paid: 76.40,  status: 'partial', note: '2 of 3 paid · RM38.20 outstanding' },
     { table: 'Table 15', bill: 'D1-SS15-T15-0411', total: 87.20,  payers: 2, paid: 87.20,  status: 'refunded', note: 'RM18.00 item refunded by staff · matched' }
   ],
+  tableBillsBangsar: [
+    { table: 'Table 3',  bill: 'D1-BGS-T03-0501', total: 153.80, payers: 2, paid: 153.80, status: 'matched', note: '2 of 2 paid · matched' },
+    { table: 'Table 5',  bill: 'D1-BGS-T05-0502', total: 82.40,  payers: 2, paid: 164.80, status: 'duplicate', note: 'Paid twice · provider refund of RM82.40 pending' },
+    { table: 'Table 9',  bill: 'D1-BGS-T09-0503', total: 116.20, payers: 3, paid: 77.47, status: 'partial', note: '2 of 3 paid · RM38.73 outstanding' },
+    { table: 'Table 12', bill: 'D1-BGS-T12-0504', total: 94.50,  payers: 2, paid: 94.50, status: 'matched', note: '2 of 2 paid · matched' },
+    { table: 'Table 15', bill: 'D1-BGS-T15-0505', total: 142.60, payers: 3, paid: 142.60, status: 'matched', note: '3 of 3 paid · matched' }
+  ],
   settlements: [
     { date: '5 Dec', channel: 'Card',              gross: 2911.40, mdrPct: 1.5, received: 2867.73 },
     { date: '5 Dec', channel: 'E-wallet / QR',     gross: 4012.90, mdrPct: 0.8, received: 3980.80 },
@@ -88,6 +95,14 @@ window.JS_MDATA = {
     { date: '6 Dec', channel: 'E-wallet / QR',     gross: 3708.20, mdrPct: 0.8, received: 3654.07 },
     { date: '7 Dec', channel: 'Card',              gross: 1698.60, mdrPct: 1.5, received: null, due: 'Expected 9 Dec' },
     { date: '7 Dec', channel: 'E-wallet / QR',     gross: 2259.00, mdrPct: 0.8, received: null, due: 'Expected today' }
+  ],
+  settlementsBangsar: [
+    { date: '5 Dec', channel: 'Card',              gross: 3450.80, mdrPct: 1.5, received: 3399.04 },
+    { date: '5 Dec', channel: 'E-wallet / QR',     gross: 3824.50, mdrPct: 0.8, received: 3793.90 },
+    { date: '6 Dec', channel: 'Card',              gross: 2980.40, mdrPct: 1.5, received: 2935.69 },
+    { date: '6 Dec', channel: 'E-wallet / QR',     gross: 4280.00, mdrPct: 0.8, received: 4233.26 },
+    { date: '7 Dec', channel: 'Card',              gross: 1875.20, mdrPct: 1.5, received: null, due: 'Expected 9 Dec' },
+    { date: '7 Dec', channel: 'E-wallet / QR',     gross: 2410.60, mdrPct: 0.8, received: null, due: 'Expected today' }
   ],
 
   // ---- daily closing report used by the OCR demo (SS15, 7 Dec) ----
@@ -103,6 +118,22 @@ window.JS_MDATA = {
       { k: 'Covers',       v: 151, conf: 90, count: true }
     ]
   },
+  closingBangsar: {
+    reportNo: 'BGS-Z-0505', date: '2026-12-07', outlet: 'Bangsar',
+    lines: [
+      { k: 'Gross sales', v: 6125.80, conf: 97 },
+      { k: 'Discounts & vouchers', v: 245.80, conf: 94 },
+      { k: 'Net sales', v: 5880.00, conf: 98 },
+      { k: 'Cash', v: 1250.40, conf: 83, pos: 1270.40 },
+      { k: 'Card', v: 2010.60, conf: 96, pos: 2010.60 },
+      { k: 'E-wallet / QR', v: 2619.00, conf: 92, pos: 2619.00 },
+      { k: 'Covers', v: 174, conf: 89, count: true }
+    ]
+  },
+  closingHistoryBangsar: [
+    { date: '2026-12-06', reportNo: 'BGS-Z-0504', time: '6 Dec, 11:52 pm', cashDiff: 0 },
+    { date: '2026-12-05', reportNo: 'BGS-Z-0503', time: '6 Dec, 12:08 am', cashDiff: 12.50 }
+  ],
 
   // ---- budget vs actual (SS15 Subang) ----
   budget: {
@@ -134,11 +165,16 @@ window.JS_MDATA = {
 
   // ---- P3 ----
   orders: [
-    { id: 'o1', table: 'Table 14', type: 'Ordered, not billed', detail: '2× Salted Egg Prawns sent to kitchen, only 1× on the bill', value: 48.00, sev: 'bad' },
-    { id: 'o2', table: 'Table 6',  type: 'Void after cooking',  detail: 'Steamed Tilapia voided 18 min after the kitchen marked it done', value: 42.00, sev: 'warn' },
-    { id: 'o3', table: 'Table 2',  type: 'Discount without approval', detail: '15% staff discount applied with no manager PIN', value: 21.60, sev: 'warn' },
-    { id: 'o4', table: 'Table 11', type: 'Price mismatch', detail: 'Kailan billed at RM14.00; menu price RM16.00', value: 2.00, sev: 'grey' }
+    { id: 'o1', outlet: 'SS15 Subang', table: 'Table 14', type: 'Ordered, not billed', detail: '2× Salted Egg Prawns sent to kitchen, only 1× on the bill', value: 48.00, sev: 'bad' },
+    { id: 'o2', outlet: 'SS15 Subang', table: 'Table 6',  type: 'Void after cooking',  detail: 'Steamed Tilapia voided 18 min after the kitchen marked it done', value: 42.00, sev: 'warn' },
+    { id: 'o3', outlet: 'SS15 Subang', table: 'Table 2',  type: 'Discount without approval', detail: '15% staff discount applied with no manager PIN', value: 21.60, sev: 'warn' },
+    { id: 'o4', outlet: 'SS15 Subang', table: 'Table 11', type: 'Price mismatch', detail: 'Kailan billed at RM14.00; menu price RM16.00', value: 2.00, sev: 'grey' },
+    { id: 'o5', outlet: 'Bangsar', table: 'Table 8', type: 'Ordered, not billed', detail: '1× Black Pepper Beef sent to kitchen, missing from the bill', value: 38.00, sev: 'bad' },
+    { id: 'o6', outlet: 'Bangsar', table: 'Table 3', type: 'Void after cooking', detail: 'Claypot tofu voided after the kitchen marked it ready', value: 26.00, sev: 'warn' },
+    { id: 'o7', outlet: 'Bangsar', table: 'Table 16', type: 'Price mismatch', detail: '2× iced tea billed at RM5.00 each; menu price RM6.00', value: 2.00, sev: 'grey' }
   ],
+  orderTicketCounts: { 'SS15 Subang': 212, Bangsar: 184 },
+  orderThirtyDayTotals: { 'SS15 Subang': 1846.20, Bangsar: 1124.70 },
   labour: [
     { outlet: 'SS15 Subang', day: 'Mon', date: '2026-11-30', sales: 5020, hours: 96,  cost: 1730 },
     { outlet: 'SS15 Subang', day: 'Tue', date: '2026-12-01', sales: 5350, hours: 92,  cost: 1650 },

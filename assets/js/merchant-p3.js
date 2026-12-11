@@ -15,19 +15,28 @@
   // ORDER CHECKS (kitchen tickets vs bills)
   // =========================================================
   P.orders = {
-    title: 'Order checks', sub: 'Kitchen order tickets compared with what was billed · SS15 · today (simulated)',
+    title: 'Order checks', sub: 'Kitchen order tickets compared with what was billed · SS15 Subang · today (simulated)',
     html: function (c) {
+      var outletFilter = c.orderOutletFilter || 'ss15';
+      if (['ss15', 'bangsar'].indexOf(outletFilter) === -1) outletFilter = c.orderOutletFilter = 'ss15';
+      var outlet = outletFilter === 'ss15' ? 'SS15 Subang' : 'Bangsar';
       var done = c.st().orders || {};
-      var open = M.orders.filter(function (o) { return !done[o.id]; });
+      var orders = M.orders.filter(function (o) { return o.outlet === outlet; });
+      var open = orders.filter(function (o) { return !done[o.id]; });
       var leak = open.reduce(function (a, o) { return a + o.value; }, 0);
-      return '<div class="kpi-grid mb-2"><div class="card stat"><div class="label">Tickets checked today</div><div class="value">212</div><div class="delta muted">sample tickets vs billed sales</div></div>' +
-        '<div class="card stat"><div class="label">Open alerts</div><div class="value" style="color:' + (open.length ? 'var(--bad)' : 'var(--ok)') + '">' + open.length + '</div><div class="delta muted">of ' + M.orders.length + ' today</div></div>' +
+      return '<div class="orders-outlet-filter row mb-2" role="group" aria-label="Filter order checks by outlet">' +
+        [['ss15', 'SS15 Subang'], ['bangsar', 'Bangsar']].map(function (item) {
+          var active = outletFilter === item[0];
+          return '<button class="btn btn-outline btn-sm' + (active ? ' active' : '') + '" type="button" data-order-outlet="' + item[0] + '" aria-pressed="' + active + '">' + item[1] + '</button>';
+        }).join('') + '</div>' +
+        '<div class="kpi-grid mb-2"><div class="card stat"><div class="label">Tickets checked today</div><div class="value">' + M.orderTicketCounts[outlet] + '</div><div class="delta muted">sample tickets vs billed sales</div></div>' +
+        '<div class="card stat"><div class="label">Open alerts</div><div class="value" style="color:' + (open.length ? 'var(--bad)' : 'var(--ok)') + '">' + open.length + '</div><div class="delta muted">of ' + orders.length + ' today</div></div>' +
         '<div class="card stat"><div class="label">Possible revenue leak</div><div class="value">' + rm(leak) + '</div><div class="delta muted">open alerts only</div></div>' +
-        '<div class="card stat"><div class="label">Last 30 days</div><div class="value">' + rm(1846.20) + '</div><div class="delta muted">found and fixed (est.)</div></div></div>' +
-        '<div class="list">' + M.orders.map(function (o) {
+        '<div class="card stat"><div class="label">Last 30 days</div><div class="value">' + rm(M.orderThirtyDayTotals[outlet]) + '</div><div class="delta muted">found and fixed (est.)</div></div></div>' +
+        '<div class="list">' + orders.map(function (o) {
           var d = done[o.id];
           return '<div class="list-row" style="cursor:default;align-items:flex-start"><span class="icon ' + (d ? 'ok' : o.sev === 'grey' ? '' : o.sev) + '" style="width:34px;height:34px">' + (d ? '✓' : '!') + '</span>' +
-            '<div class="grow"><div class="title">' + esc(o.type) + ' · ' + esc(o.table) + '</div><div class="sub">' + esc(o.detail) + '</div>' +
+            '<div class="grow"><div class="title">' + esc(o.type) + ' · ' + esc(o.table) + '</div><div class="small muted">' + esc(o.outlet) + '</div><div class="sub">' + esc(o.detail) + '</div>' +
             (d ? '<div class="small mt-1"><span class="badge ok">' + esc(d) + '</span></div>' : '') + '</div>' +
             '<div class="right" style="text-align:right"><div class="amt">' + rm(o.value) + '</div>' +
             (d ? '' : '<div class="row mt-1" style="justify-content:flex-end"><button class="btn btn-sm btn-outline" data-order="' + o.id + '" data-res="Added to bill">Add to bill</button><button class="btn btn-sm btn-ghost" data-order="' + o.id + '" data-res="Reviewed, no action">Dismiss</button></div>') + '</div></div>';
@@ -35,6 +44,15 @@
         '<p class="hint mt-1">Ticket data is simulated. A live upload or connector needs separate scoping and is not included in the launch cost case. Alerts are for the manager, not staff payroll.</p>' + ILLUS;
     },
     bind: function (c) {
+      var outletFilter = c.orderOutletFilter || 'ss15';
+      var subtitle = $('.app-head .muted.small');
+      if (subtitle) subtitle.textContent = 'Kitchen order tickets compared with what was billed · ' + (outletFilter === 'bangsar' ? 'Bangsar' : 'SS15 Subang') + ' · today (simulated)';
+      $$('[data-order-outlet]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          c.orderOutletFilter = b.getAttribute('data-order-outlet');
+          c.rerender();
+        });
+      });
       $$('[data-order]').forEach(function (b) {
         b.addEventListener('click', function () {
           c.setSt(function (s) { s.orders = s.orders || {}; s.orders[b.getAttribute('data-order')] = b.getAttribute('data-res'); });
