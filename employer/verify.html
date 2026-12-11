@@ -98,13 +98,13 @@
         '<div class="card mt-2"><h3>Decision</h3>' +
           (decided
             ? '<p class="muted">You marked this claim <b>' + s[0].toLowerCase() + '</b>. The employee sees the update in their JomSplit Wallet.</p>' +
-              (c.status === 'approved' ? '<button class="btn btn-primary" data-act="reimbursed">Mark as reimbursed (paid via payroll)</button> ' : '') +
+              (c.status === 'approved' ? '<button class="btn btn-primary" data-act="reimbursed">Mark as reimbursed via payroll (simulated)</button> ' : '') +
               '<button class="btn btn-ghost" data-act="undo">Undo decision (demo)</button>'
             : '<label class="field"><span>Note to employee (optional)</span><input type="text" id="note" placeholder="e.g. Please add the client name" autocomplete="off"></label>' +
               '<div class="verify-actions">' +
-                '<button class="btn btn-primary" data-act="approved">Approve</button>' +
-                '<button class="btn btn-outline" data-act="info">Request more info</button>' +
-                '<button class="btn btn-danger" data-act="rejected">Reject</button>' +
+                '<button class="btn btn-primary" data-act="approved">Approve (simulated)</button>' +
+                '<button class="btn btn-outline" data-act="info">Request more info (simulated)</button>' +
+                '<button class="btn btn-danger" data-act="rejected">Reject (simulated)</button>' +
               '</div>') +
         '</div>';
     }
@@ -121,7 +121,7 @@
       if (act === 'undo') { c.status = 'submitted'; c.note = ''; }
       else { c.status = act; if (act !== 'reimbursed') c.note = note; }
       store.set('claim', c);
-      JS.toast({ approved: 'Claim approved', rejected: 'Claim rejected', info: 'Request sent to employee', reimbursed: 'Marked as reimbursed', undo: 'Decision undone' }[act]);
+      JS.toast({ approved: 'Claim approved (simulated)', rejected: 'Claim rejected (simulated)', info: 'Request sent to employee (simulated)', reimbursed: 'Marked as reimbursed (simulated)', undo: 'Decision undone (simulated)' }[act]);
       render();
     });
 

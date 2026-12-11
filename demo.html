@@ -46,15 +46,15 @@
           <li><b>Landing page: the business model</b><span class="small">Free for diners · RM99/outlet/month · Health Check → trial → Value Report → subscribe.</span> <a href="index.html">Open</a></li>
           <li><b>Diner logs in</b><span class="small">Diner app → “I already have an account” → <i>Log in as demo diner</i>.</span> <a href="app.html#login">Open</a></li>
           <li><b>Scan Table 8 &amp; split</b><span class="small">Scan → Simulate the Table 8 QR → <i>Split with the group</i>. Remove the duplicate Iced Lemon Tea → total <b>RM200.55</b>, G16Sep26 pays <b>RM42.61</b>. Try Equal, %, Custom.</span></li>
-          <li><b>Group confirms, then pay</b><span class="small">Confirm → everyone confirms → Pay. Try <i>Fails</i> (no money taken), then <i>Paid twice</i> (duplicate flagged). Tap <i>Remind</i> on Jason and Arjun until the table is fully paid.</span></li>
-          <li><b>Receipt → business claim</b><span class="small">View receipt → <i>Business meal</i> → <i>Create a corporate claim</i> → tick consent → send.</span></li>
-          <li><b>Employer verifies</b><span class="small">Open the employer view: payment verified, own share only, no duplicate → Approve. The diner’s Wallet updates.</span> <a href="employer/verify.html">Open</a></li>
+          <li><b>Group confirms, then pay</b><span class="small">Confirm → everyone confirms → Pay (simulated; no money moves). Try <i>Fails</i> (no money taken), then <i>Paid twice</i> (duplicate flagged). Tap <i>Remind</i> on Jason and Arjun until the sample table is fully paid.</span></li>
+          <li><b>Receipt → business claim</b><span class="small">View receipt → <i>Business meal</i> → <i>Create a corporate claim</i> (simulated) → tick consent → send.</span></li>
+          <li><b>Employer verifies (simulated)</b><span class="small">Open the simulated employer view: payment verified, own share only, no duplicate → Approve. The demo diner’s Wallet updates.</span> <a href="employer/verify.html">Open</a></li>
           <li><b>Restaurant dashboard</b><span class="small">Log in as demo restaurant. Reserve alert: base forecast drops to <b>RM9,844 on Thu 24 Dec</b> (week 3).</span> <a href="merchant/login.html">Open</a></li>
-          <li><b>Reconciliation</b><span class="small">Table 8 row is live from the diner app. Settlements tab: a short e-wallet settlement of RM24.46.</span> <a href="merchant/reconciliation.html">Open</a></li>
-          <li><b>Financial Assistant: forecast</b><span class="small">7/30/90 days with fixed sensitivity cases, reserve line and WAPE 3.0% through 30 Nov–6 Dec. Switch to <i>Bangsar</i>: forecast is <b>blocked</b> (data Incomplete).</span> <a href="merchant/forecast.html">Open</a></li>
-          <li><b>Fix data readiness</b><span class="small">Upload the Bangsar bank statement → Bangsar becomes <i>Estimated</i> and its forecast unlocks. Not a credit score.</span> <a href="merchant/readiness.html">Open</a></li>
+          <li><b>Reconciliation</b><span class="small">Table 8 row updates from the simulated diner app. Settlements tab: a sample short e-wallet settlement of RM24.46.</span> <a href="merchant/reconciliation.html">Open</a></li>
+          <li><b>Financial Assistant: forecast</b><span class="small">7/30/90 days with fixed sensitivity cases and reserve line. Illustrative weekly sales WAPE is 3.0% (30 Nov–6 Dec); the pilot target is 30-day net cash flow WAPE ≤20%, pending validation. Switch to <i>Bangsar</i>: forecast is <b>blocked</b> (data Incomplete).</span> <a href="merchant/forecast.html">Open</a></li>
+          <li><b>Fix data readiness</b><span class="small">Upload the Bangsar bank statement (simulated) → Bangsar becomes <i>Estimated</i> and its forecast unlocks. Not a credit score.</span> <a href="merchant/readiness.html">Open</a></li>
           <li><b>Scenarios + AI explanation</b><span class="small">Preset “Delay suppliers 14 days” → lowest balance rises above the reserve → <i>Explain this scenario</i> (benefits, risks, conditions; simulated AI).</span> <a href="merchant/scenarios.html">Open</a></li>
-          <li><b>Daily closing OCR</b><span class="small">Use the sample Z-report → cash short RM42.00 → confirm. Upload again → duplicate upload blocked.</span> <a href="merchant/daily-closing.html">Open</a></li>
+          <li><b>Daily closing OCR</b><span class="small">Use the sample Z-report (OCR simulated) → cash short RM42.00 → confirm. Upload again → duplicate upload blocked.</span> <a href="merchant/daily-closing.html">Open</a></li>
           <li><b>Value Report → subscribe</b><span class="small">Estimated value vs RM198/month for 2 outlets → Subscription (simulated, no card).</span> <a href="merchant/value-report.html">Open</a></li>
         </ol>
       </div>
@@ -69,7 +69,8 @@
             <tr><td>SS15 lowest balance (base)</td><td class="num">RM9,844 · Thu 24 Dec</td></tr>
             <tr><td>SS15 reserve</td><td class="num">RM15,000</td></tr>
             <tr><td>Pessimistic case below RM0</td><td class="num">1 Feb 2027</td></tr>
-            <tr><td>Forecast error (WAPE, 4 weeks)</td><td class="num">3.0%</td></tr>
+            <tr><td>Illustrative weekly sales WAPE (4 weeks)</td><td class="num">3.0%</td></tr>
+            <tr><td>Pilot target, pending validation</td><td class="num">30-day net cash flow WAPE ≤20%</td></tr>
             <tr><td>Subscription</td><td class="num">RM99 / outlet / month (illustrative)</td></tr>
           </tbody></table>
         </div>
@@ -78,13 +79,13 @@
           <ol class="small" style="padding-left:18px;line-height:1.8;margin:0">
             <li><a href="merchant/health-check.html">Free Health Check</a> (fill with sample answers)</li>
             <li>Start free trial → <a href="merchant/register.html">Register</a></li>
-            <li><a href="merchant/setup.html">Setup wizard</a>: sample sales, standalone billing, simulated status feed, statement upload, reserve</li>
+            <li><a href="merchant/setup.html">Setup wizard</a>: sample sales, standalone billing, simulated status feed, simulated statement upload, reserve</li>
             <li>Dashboard with sample data</li>
           </ol>
         </div>
         <div class="card mt-2">
           <h3>Third flow: diner without a POS</h3>
-          <p class="small" style="margin:0">Diner app → Scan → <i>Paper receipt</i> → <i>Use the sample receipt</i> → fix the 72% line → split RM59.00 three ways.</p>
+          <p class="small" style="margin:0">Diner app → Scan → <i>Paper receipt</i> → <i>Use the sample receipt</i> (OCR simulated) → fix the 72% line → split RM59.00 three ways.</p>
         </div>
       </div>
     </div>

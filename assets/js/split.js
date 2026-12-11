@@ -13,6 +13,16 @@
 
   function sen(rm) { return Math.round(rm * 100); }
 
+  function parseSplitInput(raw) {
+    if (typeof raw !== 'number' && typeof raw !== 'string') return null;
+    var text = String(raw).trim();
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text)) return null;
+    var value = Number(text);
+    if (!isFinite(value) || Math.abs(value * 100) > 9007199254740991 ||
+        Math.abs(value * 100 - Math.round(value * 100)) > 1e-7) return null;
+    return value;
+  }
+
   // Split `amount` (sen) across weights so the parts add up exactly.
   function largestRemainder(amount, ids, weights) {
     var W = ids.reduce(function (s, id) { return s + (weights[id] || 0); }, 0);
@@ -84,14 +94,32 @@
       });
     } else if (mode === 'percent') {
       var sumPct = 0;
-      ids.forEach(function (id) { var p = Number((state.percents || {})[id]) || 0; w[id] = p; sumPct += p; });
+      var invalidPct = false, outOfRangePct = false;
+      ids.forEach(function (id) {
+        var p = parseSplitInput((state.percents || {})[id]);
+        if (p === null) { invalidPct = true; w[id] = 0; return; }
+        if (p < 0 || p > 100) { outOfRangePct = true; w[id] = 0; return; }
+        w[id] = p;
+        sumPct += p;
+      });
       res.percentTotal = Math.round(sumPct * 100) / 100;
-      if (Math.abs(sumPct - 100) > 0.001) res.error = 'Percentages add up to ' + res.percentTotal + '%. They must add up to 100%.';
+      if (invalidPct) res.error = 'Enter a valid percentage (up to 2 decimal places) for each person.';
+      else if (outOfRangePct) res.error = 'Percentages must be between 0% and 100%.';
+      else if (Math.abs(sumPct - 100) > 0.001) res.error = 'Percentages add up to ' + res.percentTotal + '%. They must add up to 100%.';
     } else if (mode === 'custom') {
-      var sumC = 0;
-      ids.forEach(function (id) { var a = sen(Number((state.custom || {})[id]) || 0); w[id] = a; sumC += a; });
+      var sumC = 0, invalidCustom = false, negativeCustom = false;
+      ids.forEach(function (id) {
+        var amount = parseSplitInput((state.custom || {})[id]);
+        if (amount === null) { invalidCustom = true; w[id] = 0; return; }
+        if (amount < 0) { negativeCustom = true; w[id] = 0; return; }
+        var a = sen(amount);
+        w[id] = a;
+        sumC += a;
+      });
       res.customTotal = sumC;
-      if (sumC !== T) {
+      if (invalidCustom) res.error = 'Enter a valid custom amount (up to 2 decimal places) for each person.';
+      else if (negativeCustom) res.error = 'Custom amounts cannot be negative.';
+      else if (sumC !== T) {
         var diff = T - sumC;
         res.error = (diff > 0 ? 'RM' + (diff / 100).toFixed(2) + ' still unassigned.' : 'RM' + (-diff / 100).toFixed(2) + ' too much assigned.') + ' Amounts must add up to the bill total.';
       }

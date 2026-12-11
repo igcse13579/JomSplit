@@ -349,11 +349,11 @@
         }).join('') + '</div>';
     } else if (st.mode === 'percent') {
       body = '<p class="small muted">Enter each person’s percentage of the total.</p><div class="list mb-2">' + st.diners.map(function (id) {
-        return '<div class="list-row" style="cursor:default">' + av(id) + '<div class="grow title">' + dname(id) + '</div><div style="width:110px" class="row nowrap"><input type="number" step="0.01" min="0" max="100" data-pct="' + id + '" value="' + st.percents[id] + '" style="padding:8px 10px;text-align:right"><span>%</span></div></div>';
+        return '<div class="list-row" style="cursor:default">' + av(id) + '<div class="grow title">' + dname(id) + '</div><div style="width:110px" class="row nowrap"><input type="number" step="0.01" min="0" max="100" data-pct="' + id + '" value="' + esc(st.percents[id]) + '" style="padding:8px 10px;text-align:right"><span>%</span></div></div>';
       }).join('') + '</div>';
     } else if (st.mode === 'custom') {
       body = '<p class="small muted">Type an amount for each person. They must add up to the table total.</p><div class="list mb-2">' + st.diners.map(function (id) {
-        return '<div class="list-row" style="cursor:default">' + av(id) + '<div class="grow title">' + dname(id) + '</div><div style="width:120px" class="row nowrap"><span class="small">RM</span><input type="number" step="0.01" min="0" data-cust="' + id + '" value="' + st.custom[id] + '" style="padding:8px 10px;text-align:right"></div></div>';
+        return '<div class="list-row" style="cursor:default">' + av(id) + '<div class="grow title">' + dname(id) + '</div><div style="width:120px" class="row nowrap"><span class="small">RM</span><input type="number" step="0.01" min="0" data-cust="' + id + '" value="' + esc(st.custom[id]) + '" style="padding:8px 10px;text-align:right"></div></div>';
       }).join('') + '</div>' +
         (st.customEdited ? '<button class="btn btn-sm btn-ghost mb-2" data-cust-reset>Reset to equal amounts</button>' : '');
     }
@@ -525,7 +525,7 @@
     var pct = r.total ? Math.round(paidSen / r.total * 100) : 100;
 
     return J.stackScreen('Pay', 'bill', hero + payBlock +
-      '<div class="section-title"><h3>Table payment status</h3><span class="small muted">Live</span></div>' +
+      '<div class="section-title"><h3>Table payment status</h3><span class="badge sim">Simulated</span></div>' +
       '<div class="card flat" style="padding:12px 14px"><div class="row between"><span class="small">Paid ' + rmS(paidSen) + ' of ' + rmS(r.total) + '</span><b class="small" style="color:' + (allPaid ? 'var(--ok)' : 'var(--warn)') + '">' + (allPaid ? 'Nothing outstanding' : rmS(outstanding) + ' outstanding') + '</b></div>' +
       '<div class="progress mt-1"><i style="width:' + pct + '%"></i></div></div>' +
       '<div class="list mt-1">' + board + '</div>' +

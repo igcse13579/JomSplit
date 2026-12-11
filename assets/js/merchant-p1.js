@@ -183,6 +183,13 @@
   // shared helpers for P1
   // =========================================================
   function outletScale(id) { return M.outlets[id].salesScale; }
+  function forecastOutlet(c) {
+    var outlet = M.outlets[c.outlet], setup = c.st().setup;
+    if (c.outlet !== 'ss15' || !setup || setup.reserve == null) return outlet;
+    var reserve = setup.reserve;
+    return typeof reserve === 'number' && isFinite(reserve) && reserve >= 0
+      ? Object.assign({}, outlet, { reserve: reserve }) : outlet;
+  }
   function tableEightRow() {
     var s = store.get('bill:pos', null), T = D.tableBill;
     var total = 200.55, paid = 0, statuses = [];
@@ -230,7 +237,7 @@
   P.dashboard = {
     title: 'Dashboard', sub: 'Sample snapshot · Tuesday 8 December 2026 · simulated feeds (not live)', outlet: true,
     html: function (c) {
-      var o = M.outlets[c.outlet], k = outletScale(c.outlet), ready = JSM.readiness(c.outlet);
+      var o = forecastOutlet(c), k = outletScale(c.outlet), ready = JSM.readiness(c.outlet);
       var t = M.today_ss15, s = c.st();
       var bills = allBills(), outstanding = 0, issues = 0;
       bills.forEach(function (b) {
@@ -266,7 +273,7 @@
         '<div class="kpi-grid">' +
         kpi('Sales today', rm(t.sales * k), Math.round(t.covers * k) + ' covers · avg ' + rm(t.sales / t.covers)) +
         kpi('Pending settlements', rm(t.pendingSettlement * k), 'Card T+2 · e-wallet/QR T+1, net of MDR') +
-        kpi('Outstanding table bills', rm(outstanding), (c.outlet === 'ss15' ? 'Live from tonight’s tables' : '1 table'), outstanding > 0 ? 'warn-t' : '') +
+        kpi('Outstanding table bills', rm(outstanding), (c.outlet === 'ss15' ? 'Demo table activity · simulated' : '1 sample table'), outstanding > 0 ? 'warn-t' : '') +
         '<div class="card stat"><div class="label">Data readiness</div><div class="value" style="font-size:1.1rem;margin:10px 0 6px">' + JSM.readyBadge(ready) + '</div><div class="delta muted"><a href="readiness.html">See data sources</a> · not a credit score</div></div>' +
         '</div>' +
         '<div class="mt-2">' + alert + '</div>' +
@@ -281,7 +288,8 @@
         }).join('') + '</div></div></div>' +
         '<div class="card mt-2"><div class="row between"><div><span class="badge">Financial Assistant</span><h3 class="mt-1">Next 30 days at a glance</h3></div><a class="btn btn-outline btn-sm" href="forecast.html">Open forecast</a></div>' +
         (R ? JSM.lineChart([{ name: 'Base', values: R.base.days.map(function (d) { return d.balance; }), color: '#3e6a85' }], { labels: R.base.days.map(function (d) { return JSM.fmtD(d.date); }), dates: R.base.days.map(function (d) { return d.date; }), ref: { value: o.reserve, label: 'Reserve ' + JSM.rm0(o.reserve) }, h: 230, w: 1000, band: { lo: R.pessimistic.days.map(function (d) { return d.balance; }), hi: R.optimistic.days.map(function (d) { return d.balance; }) }, aria: '30-day cash forecast' })
-          : '<div class="placeholder">Forecast paused: data Incomplete.</div>') + '</div>' + ILLUS;
+          : '<div class="placeholder">Forecast paused: data Incomplete.</div>') +
+        '<p class="hint mt-1">Forecasts do not yet include expected points redemptions.</p></div>' + ILLUS;
     },
     bind: function (c) {
       document.querySelectorAll('[data-sales-week-step]').forEach(function (button) {
@@ -317,7 +325,7 @@
           var act = '';
           if (!h && b.status === 'duplicate' && !b.live) act = '<button class="btn btn-sm btn-outline" data-handle="' + b.bill + '" data-to="resolved">Confirm refund done</button>';
           else if (!h && (b.status === 'partial' || b.status === 'open')) act = '<button class="btn btn-sm btn-outline" data-handle="' + b.bill + '" data-to="reminded">Send reminder</button>';
-          return '<tr' + (b.live ? ' style="background:var(--baby-50)"' : '') + '><td><b>' + esc(b.table) + '</b>' + (b.live ? ' <span class="badge">live from diner app</span>' : '') + '<div class="small muted">' + esc(b.bill) + '</div></td>' +
+          return '<tr' + (b.live ? ' style="background:var(--baby-50)"' : '') + '><td><b>' + esc(b.table) + '</b>' + (b.live ? ' <span class="badge sim">Diner app · simulated</span>' : '') + '<div class="small muted">' + esc(b.bill) + '</div></td>' +
             '<td class="num">' + rm(b.total) + '</td><td class="num">' + rm(b.paid) + '</td><td>' + billBadge(st) + '<div class="small muted mt-1">' + esc(b.note) + '</div></td><td>' + act + '</td></tr>';
         }).join('');
         body = '<div class="kpi-grid mb-2"><div class="card stat"><div class="label">Bills today (' + esc(outletName) + ')</div><div class="value">' + rows.length + '</div><div class="delta muted">sample bill records · not a live feed</div></div>' +
@@ -325,7 +333,7 @@
           '<div class="card stat"><div class="label">Need attention</div><div class="value" style="color:var(--bad)">' + cnt.issue + '</div><div class="delta muted">failed, partial or duplicate</div></div>' +
           '<div class="card stat"><div class="label">Reconciliation time</div><div class="value">~2 min</div><div class="delta muted">vs ~45 min by hand (est.)</div></div></div>' +
           '<div class="card" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>Table / bill</th><th class="num">Bill total</th><th class="num">Paid</th><th>Status</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div></div>' +
-          '<p class="hint mt-1">Table 8 is linked to the diner app: pay, fail or double-pay there and this row updates. Reminders go through the authorised payment provider.</p>';
+          '<p class="hint mt-1">Table 8 is linked to the simulated diner app: try a successful, failed or duplicate payment to update this row. Reminders are simulated and no provider is contacted.</p>';
       } else {
         var sr = settlementRows(c.outlet === 'ss15' ? M.settlements : M.settlementsBangsar);
         var raisedByOutlet = s.settleRaisedByOutlet || {};
@@ -363,7 +371,7 @@
   P.forecast = {
     title: 'Cash-flow forecast', sub: 'Financial Assistant · static sample snapshot as of 8 Dec 2026 · no live feeds', outlet: true,
     html: function (c) {
-      var o = M.outlets[c.outlet], ready = JSM.readiness(c.outlet);
+      var o = forecastOutlet(c), ready = JSM.readiness(c.outlet);
       var hz = store.get('mhorizon', 30);
       var seg = '<div class="row between mb-2"><div class="seg inline">' + [7, 30, 90].map(function (n) { return '<button class="' + (hz === n ? 'active' : '') + '" data-hz="' + n + '">' + n + ' days</button>'; }).join('') + '</div>' +
         '<div class="row"><span class="small muted">Data:</span>' + JSM.readyBadge(ready) + '</div></div>';
@@ -393,10 +401,10 @@
         '</tbody></table></div></div>';
 
       var H = M.forecast.history, w = F.wape(H.actual, H.forecast);
-      var acc = '<div class="card"><h3>Forecast vs actual</h3><p class="small muted">Weekly sales, SS15. Error measure: WAPE = Σ|actual − forecast| ÷ Σ actual.</p>' +
+      var acc = '<div class="card"><h3>Forecast vs actual</h3><p class="small muted">Illustrative weekly sales, SS15. Error measure: WAPE = Σ|actual − forecast| ÷ Σ actual.</p>' +
         JSM.barChart(H.labels.map(function (l, i) { return { label: l, value: H.actual[i] }; }), { compare: H.forecast, dates: H.dates, compareNames: ['Actual', 'Forecast'], h: 220, w: 440, aria: 'Forecast vs actual' }) +
         '<div class="legend"><span><i style="background:#3e6a85"></i>Actual</span><span><i style="background:#89cff0"></i>Forecast</span></div>' +
-        '<div class="row between mt-2"><span>WAPE, last 4 weeks</span><b style="font-size:1.3rem">' + (w * 100).toFixed(1) + '%</b></div><p class="hint" style="margin:0">Lower is better. Target under 10%.</p></div>';
+        '<div class="row between mt-2"><span>Illustrative weekly sales WAPE, last 4 weeks</span><b style="font-size:1.3rem">' + (w * 100).toFixed(1) + '%</b></div><p class="hint" style="margin:0">This sample result is not the cash-flow pilot metric. Pilot target: 30-day net cash flow WAPE ≤20%, pending validation.</p></div>';
       var pending = R.base.afterHorizonTotal;
       var horizonNote = pending > 0 ? '<p class="hint mt-1">The chart shows cash, not net assets. It excludes ' + rm(pending) + ' in the next supplier payment, scheduled after this horizon (' + JSM.fmtDW(R.base.afterHorizon[0].date) + ').</p>' : '';
 
@@ -408,6 +416,7 @@
         '<li>Optimistic and pessimistic lines are fixed sensitivity cases, not probabilities or statistical confidence bounds. They do not measure all possible uncertainty.</li></ul></details>';
 
       var main = seg + alerts.join('<div class="mt-1"></div>') + '<div class="card mt-2">' + chart + legend + horizonNote + '</div>' +
+        '<p class="hint mt-1">Forecasts do not yet include expected points redemptions.</p>' +
         '<div class="split-2 mt-2">' + upcoming + acc + '</div>' + how;
 
       if (ready === 'Incomplete') {
@@ -459,7 +468,7 @@
       risk.push('Adds ' + JSM.rm0(opts.extraStaff * M.forecast.staffCost) + ' to every payroll; the 24 Dec payroll is already the tightest day.');
       cond.push('Consider part-time staff for the Chinese New Year weeks only, starting after the January payroll.');
     }
-    if (opts.salesPct < 0) { risk.push('A ' + (-opts.salesPct) + '% sales drop changes the 90-day closing balance by ' + JSM.rm0(dEnd) + ' versus base.'); cond.push('Watch weekly sales against forecast; if the WAPE rises above 10%, update the assumptions.'); }
+    if (opts.salesPct < 0) { risk.push('A ' + (-opts.salesPct) + '% sales drop changes the 90-day closing balance by ' + JSM.rm0(dEnd) + ' versus base.'); cond.push('Review assumptions against actuals. The pilot target is 30-day net cash flow WAPE ≤20%, pending validation.'); }
     if (opts.salesPct > 0) { ben.push('Higher sales of ' + opts.salesPct + '% change the 90-day closing balance by ' + JSM.rm0(dEnd) + ' versus base.'); cond.push('Make sure kitchen capacity and staffing can handle the extra covers.'); }
     if (opts.costPct > 0) { risk.push('Costs ' + opts.costPct + '% higher change the lowest balance by ' + JSM.rm0(dLow) + ' versus base.'); cond.push('Review menu prices for the dishes with the highest food cost.'); }
     if (opts.costPct < 0) { ben.push('Saving ' + (-opts.costPct) + '% on costs changes the 90-day closing balance by ' + JSM.rm0(dEnd) + ' versus base.'); cond.push('Keep quality the same; check feedback for complaints after changing suppliers.'); }
@@ -507,7 +516,7 @@
   P.scenarios = {
     title: 'Scenarios', sub: 'Financial Assistant · test a decision before you make it (90 days)', outlet: true,
     html: function (c) {
-      var o = M.outlets[c.outlet];
+      var o = forecastOutlet(c);
       if (JSM.readiness(c.outlet) === 'Incomplete') return '<div class="alert bad"><span class="alert-ico">⛔</span><div><b>Scenarios paused for ' + esc(o.name) + ':</b> essential data is Incomplete. <a href="readiness.html">Fix data readiness</a> or switch to SS15.</div></div>';
       var opts = scenOpts();
       var base = F.run(o, { days: 90 }), sc = F.run(o, Object.assign({ days: 90 }, opts));
@@ -543,7 +552,7 @@
           var delay = $('[data-delay]'), promo = $('[data-promo]');
           if (delay) current.supplierDelay = +delay.value;
           if (promo) current.promo = promo.checked;
-          var o = M.outlets[c.outlet];
+          var o = forecastOutlet(c);
           var base = F.run(o, { days: 90 }), sc = F.run(o, Object.assign({ days: 90 }, current));
           var chart = $('[data-scenario-chart]'), metrics = $('[data-scenario-metrics]');
           if (chart) { chart.innerHTML = scenarioChartHtml(base, sc, o); JSM.bindCharts(chart); }
