@@ -5,8 +5,8 @@
    Order of charges:
      subtotal → minus voucher (if min. spend met) → + service charge
      → + SST on (net + service charge) → table total
-   Each diner's total = table total × their weight, rounded with the
-   largest-remainder method so shares always add up exactly.
+   Each component is split in sen with largest remainder; diner totals
+   are the sums of their components.
    ========================================================= */
 (function () {
   'use strict';
@@ -23,22 +23,43 @@
     return value;
   }
 
-  // Split `amount` (sen) across weights so the parts add up exactly.
-  function largestRemainder(amount, ids, weights) {
-    var W = ids.reduce(function (s, id) { return s + (weights[id] || 0); }, 0);
+  // Split `amount` (sen) across weights, optionally respecting per-diner caps.
+  function largestRemainder(amount, ids, weights, caps) {
     var out = {};
-    if (W <= 0) { ids.forEach(function (id) { out[id] = 0; }); return out; }
-    var rows = ids.map(function (id, i) {
-      var exact = amount * (weights[id] || 0) / W;
-      var fl = Math.floor(exact + 1e-9);
-      return { id: id, fl: fl, rem: exact - fl, i: i };
+    ids.forEach(function (id) { out[id] = 0; });
+    if (!isFinite(amount) || amount < 0 || !ids.length) return out;
+    var left = amount;
+    var active = ids.filter(function (id) {
+      return isFinite(weights[id]) && weights[id] > 0 && (!caps || caps[id] > 0);
     });
-    var left = amount - rows.reduce(function (s, r) { return s + r.fl; }, 0);
-    rows.slice().sort(function (a, b) { return (b.rem - a.rem) || (a.i - b.i); })
-      .forEach(function (r) { if (left > 0 && r.rem > 1e-9) { r.fl += 1; left -= 1; } });
-    // any remaining sen (all remainders zero) go to the first diners
-    for (var k = 0; left > 0; k = (k + 1) % rows.length) { rows[k].fl += 1; left -= 1; }
-    rows.forEach(function (r) { out[r.id] = r.fl; });
+    while (left > 0 && active.length) {
+      var W = active.reduce(function (s, id) { return s + weights[id]; }, 0);
+      if (W <= 0 || !isFinite(W)) break;
+      var rows = active.map(function (id, i) {
+        var exact = left * weights[id] / W;
+        var capLeft = caps ? caps[id] - out[id] : Infinity;
+        return { id: id, exact: exact, rem: exact - Math.floor(exact), capLeft: capLeft, i: i };
+      });
+      var capped = rows.filter(function (r) { return r.exact >= r.capLeft - 1e-9; });
+      if (capped.length) {
+        capped.forEach(function (r) { out[r.id] += r.capLeft; left -= r.capLeft; });
+        active = active.filter(function (id) { return !capped.some(function (r) { return r.id === id; }); });
+        continue;
+      }
+      rows.forEach(function (r) {
+        var fl = Math.floor(r.exact + 1e-9);
+        out[r.id] += fl;
+        left -= fl;
+      });
+      rows.sort(function (a, b) { return (b.rem - a.rem) || (a.i - b.i); })
+        .forEach(function (r) {
+          if (left > 0 && out[r.id] < (caps ? caps[r.id] : Infinity)) {
+            out[r.id] += 1;
+            left -= 1;
+          }
+        });
+      active = active.filter(function (id) { return !caps || out[id] < caps[id]; });
+    }
     return out;
   }
 
@@ -71,7 +92,7 @@
     });
 
     // ---- weights per diner ----
-    var w = {};
+    var w = {}, customValid = false;
     ids.forEach(function (id) { w[id] = 0; });
     var mode = state.mode || 'equal';
 
@@ -85,11 +106,11 @@
         var sh = (state.shares && state.shares[it.id]) || it.share || {};
         var tot = ids.reduce(function (s, id) { return s + (sh[id] || 0); }, 0);
         if (tot <= 0) { res.unassigned.push(it); return; }
-        res.itemShares[it.id] = {};
+        var itemPer = largestRemainder(sen(it.price), ids, sh);
+        res.itemShares[it.id] = itemPer;
         ids.forEach(function (id) {
-          var part = sen(it.price) * (sh[id] || 0) / tot;
+          var part = itemPer[id];
           w[id] += part;
-          res.itemShares[it.id][id] = part;
         });
       });
     } else if (mode === 'percent') {
@@ -117,6 +138,7 @@
         sumC += a;
       });
       res.customTotal = sumC;
+      customValid = !invalidCustom && !negativeCustom && sumC === T;
       if (invalidCustom) res.error = 'Enter a valid custom amount (up to 2 decimal places) for each person.';
       else if (negativeCustom) res.error = 'Custom amounts cannot be negative.';
       else if (sumC !== T) {
@@ -129,20 +151,47 @@
     if (res.duplicates.length && !res.error) res.error = 'Possible duplicate on the bill. Ask staff to check it first.';
 
     // ---- allocate each component so every column adds up exactly ----
-    var totalPer = (mode === 'custom' && !res.error) ? w : largestRemainder(T, ids, w);
-    var subPer = largestRemainder(S, ids, w);
-    var discPer = largestRemainder(D, ids, w);
-    var scPer = largestRemainder(SC, ids, w);
+    var subPer, discPer, scPer, sstPer;
+    if (mode === 'custom' && customValid) {
+      var totalPer = w, scCaps = {}, sstCaps = {}, netCaps = {}, netPer = {};
+      ids.forEach(function (id) { scCaps[id] = totalPer[id]; });
+      scPer = largestRemainder(SC, ids, w, scCaps);
+      ids.forEach(function (id) { sstCaps[id] = totalPer[id] - scPer[id]; });
+      sstPer = largestRemainder(SST, ids, w, sstCaps);
+      ids.forEach(function (id) { netCaps[id] = totalPer[id] - scPer[id] - sstPer[id]; });
+      netPer = largestRemainder(N, ids, w, netCaps);
+      discPer = largestRemainder(D, ids, w);
+      subPer = {};
+      ids.forEach(function (id) { subPer[id] = netPer[id] + discPer[id]; });
+    } else {
+      subPer = largestRemainder(S, ids, w);
+      discPer = largestRemainder(D, ids, w, subPer);
+      scPer = largestRemainder(SC, ids, w);
+      sstPer = largestRemainder(SST, ids, w);
+    }
     ids.forEach(function (id) {
-      var t = totalPer[id];
+      var t = subPer[id] - discPer[id] + scPer[id] + sstPer[id];
       res.per[id] = {
-        subtotal: subPer[id], discount: discPer[id], serviceCharge: scPer[id],
-        sst: t - (subPer[id] - discPer[id] + scPer[id]), total: t
+        subtotal: subPer[id], discount: discPer[id], serviceCharge: scPer[id], sst: sstPer[id], total: t
       };
     });
     res.sumOfShares = ids.reduce(function (s, id) { return s + res.per[id].total; }, 0);
-    res.balanced = res.sumOfShares === T;
-    res.ok = !res.error && res.balanced;
+    var partsBalanced = [
+      [subPer, S], [discPer, D], [scPer, SC], [sstPer, SST]
+    ].every(function (part) {
+      return ids.reduce(function (s, id) { return s + part[0][id]; }, 0) === part[1];
+    });
+    var nonNegative = ids.every(function (id) {
+      var p = res.per[id];
+      return p.subtotal >= 0 && p.discount >= 0 && p.serviceCharge >= 0 && p.sst >= 0 && p.total >= 0;
+    });
+    var breakdownBalanced = ids.every(function (id) {
+      var p = res.per[id];
+      return p.total === p.subtotal - p.discount + p.serviceCharge + p.sst;
+    });
+    res.balanced = res.sumOfShares === T && partsBalanced && breakdownBalanced;
+    if ((!nonNegative || !res.balanced) && !res.error) res.error = 'Split amounts do not balance. Please review the shares.';
+    res.ok = !res.error && nonNegative && res.balanced;
     return res;
   }
 

@@ -60,6 +60,13 @@
   function getState(key) { return store.get('bill:' + key, null); }
   function ensureState(key) { var s = getState(key); if (!s) { s = defaultState(key); saveState(key, s); } return s; }
   function saveState(key, st) { store.set('bill:' + key, st); }
+  function hasPaidOrProcessing(st) {
+    var payments = st && st.payments || {};
+    return (st && st.diners || []).some(function (id) {
+      var payment = payments[id];
+      return payment && (payment.status === 'paid' || payment.status === 'processing');
+    });
+  }
   function calc(key, st) { return JSSplit.compute(billDef(key), st || ensureState(key)); }
   // always change the LATEST saved state (timers may fire after re-renders)
   function mutate(key, fn) { var s = getState(key); if (!s) return null; fn(s); saveState(key, s); return s; }
@@ -308,6 +315,7 @@
     if (st.phase === 'split' && syncCustom(key, st)) saveState(key, st);
     var b = billDef(key), r = calc(key, st);
     var locked = st.phase !== 'split';
+    var paymentLocked = hasPaidOrProcessing(st);
     var my = r.per.you.total;
 
     var head = '<div class="card flat row nowrap" style="padding:14px"><div class="icon">' + (key === 'ocr' ? I.receipt : I.store) + '</div><div class="grow">' +
@@ -319,12 +327,14 @@
         '<div class="mt-1"><button class="btn btn-sm btn-outline" data-remove-dup="' + it.id + '">Ask staff to remove it</button></div></div></div>';
     }).join('');
 
-    if (locked) {
+    if (locked || paymentLocked) {
       return J.stackScreen(billTitle(key), 'bills', head +
-        '<div class="alert ok mb-2"><span class="alert-ico">✓</span><div>The group confirmed the split (' + esc(modeLabel(st.mode)) + '). Your share is <b>' + rmS(my) + '</b>.</div></div>' +
+        (paymentLocked
+          ? '<div class="alert warn mb-2"><span class="alert-ico">⚠️</span><div>Split locked – a payment has already been made.</div></div>'
+          : '<div class="alert ok mb-2"><span class="alert-ico">✓</span><div>The group confirmed the split (' + esc(modeLabel(st.mode)) + '). Your share is <b>' + rmS(my) + '</b>.</div></div>') +
         summaryHTML(key, st, r) +
-        '<a class="btn btn-primary btn-lg btn-block mt-2" href="#pay">Go to payment</a>' +
-        '<button class="btn btn-ghost btn-block" data-reopen>Change the split</button>');
+        (locked ? '<a class="btn btn-primary btn-lg btn-block mt-2" href="#pay">Go to payment</a>' : '') +
+        (paymentLocked ? '' : '<button class="btn btn-ghost btn-block" data-reopen>Change the split</button>'));
     }
 
     var seg = '<div class="seg mb-2">' + MODES.map(function (m) {
@@ -428,8 +438,10 @@
     });
     var re = $('[data-reopen]');
     if (re) re.addEventListener('click', function () {
-      if (st.payments.you && st.payments.you.status === 'paid') { JS.toast('You’ve already paid, so the split is locked'); return; }
-      st.phase = 'split'; st.groupOk = {}; st.payments = {}; st.othersInit = false; save(); refresh();
+      var latest = getState(key) || st;
+      if (hasPaidOrProcessing(latest)) { JS.toast('Split locked – a payment has already been made.'); return; }
+      latest.phase = 'split'; latest.groupOk = {};
+      saveState(key, latest); refresh();
     });
 
     var c = $('[data-confirm]');
@@ -459,14 +471,15 @@
   function initOthers(st) {
     if (st.othersInit) return;
     st.othersInit = true;
+    st.payments = st.payments || {};
     if (st.mode === 'full') {
-      st.diners.forEach(function (id) { if (id !== 'you') st.payments[id] = { status: 'paid', nothing: true }; });
+      st.diners.forEach(function (id) { if (id !== 'you' && !st.payments[id]) st.payments[id] = { status: 'paid', nothing: true }; });
       return;
     }
     var seq = ['paid', 'pending', 'failed'];
     st.diners.filter(function (id) { return id !== 'you'; }).forEach(function (id, i) {
       var s = seq[i % 3];
-      st.payments[id] = s === 'paid' ? { status: 'paid', method: 'DuitNow QR', ref: ref('DN') } : { status: s };
+      if (!st.payments[id]) st.payments[id] = s === 'paid' ? { status: 'paid', method: 'DuitNow QR', ref: ref('DN') } : { status: s };
     });
   }
 
@@ -529,7 +542,7 @@
       '<div class="card flat" style="padding:12px 14px"><div class="row between"><span class="small">Paid ' + rmS(paidSen) + ' of ' + rmS(r.total) + '</span><b class="small" style="color:' + (allPaid ? 'var(--ok)' : 'var(--warn)') + '">' + (allPaid ? 'Nothing outstanding' : rmS(outstanding) + ' outstanding') + '</b></div>' +
       '<div class="progress mt-1"><i style="width:' + pct + '%"></i></div></div>' +
       '<div class="list mt-1">' + board + '</div>' +
-      (allPaid ? '<div class="alert ok mt-2"><span class="alert-ico">✓</span><div><b>' + esc(billTitle(key)) + ' is fully paid and reconciled.</b> The restaurant’s dashboard shows RM0.00 outstanding for this bill.</div></div>' : '<p class="hint mt-1">Reminders and payment requests go through the authorised provider. Restaurant staff can see unpaid shares too.</p>'));
+      (allPaid ? '<div class="alert ok mt-2"><span class="alert-ico">✓</span><div><b>' + esc(billTitle(key)) + ' is fully paid and reconciled.</b> The restaurant’s dashboard shows RM0.00 outstanding for this bill.</div></div><a class="btn btn-primary btn-block mt-2" href="#home">OK</a>' : '<p class="hint mt-1">Reminders and payment requests go through the authorised provider. Restaurant staff can see unpaid shares too.</p>'));
   };
 
   B.pay = function () {

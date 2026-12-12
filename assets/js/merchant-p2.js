@@ -336,7 +336,7 @@
       var actual = [{ k: 'Unpaid shares recovered', v: 742.30, d: '9 reminders for failed or partial group payments' }];
       var actualTotal = actual.reduce(function (sum, item) { return sum + item.v; }, 0);
       var timeSavedValue = 12.5 * 30;
-      var estimatedTotal = timeSavedValue + voucher.net;
+      var estimatedTotal = voucher.status === 'Incomplete' ? null : timeSavedValue + voucher.net;
       var outlets = c.m.outlets || 2, cost = 99 * outlets;
       return '<div class="hero-card"><div class="row between"><div><div class="label">Reported recoveries · simulated sample · 21 Nov–8 Dec 2026</div><div class="big">' + JSM.rm0(actualTotal) + '</div>' +
         '<div class="sub">Demo-recorded recoveries only; not independently verified. Estimated benefits and operational improvements are separate. Duplicate-payment refunds are excluded.</div></div>' +
@@ -347,13 +347,13 @@
         '<tr class="total"><td>Total reported recoveries</td><td class="num">' + rm(actualTotal) + '</td></tr></tbody></table></div></div>' +
         '<div class="card"><h3>Estimated benefits (not realized cash)</h3><div class="table-wrap"><table class="table"><thead><tr><th>Estimated value source</th><th class="num">Amount</th></tr></thead><tbody>' +
         '<tr><td><b>Reconciliation capacity value</b><div class="small muted">12.5 hours × RM30/hour; non-cash unless payroll cost is reduced</div></td><td class="num">' + rm(timeSavedValue) + '</td></tr>' +
-        '<tr><td><b>DRAGON10 incremental gross profit</b><div class="small muted">' + rm(camp.sales, { dp: 0 }) + ' × ' + camp.incrementalPct + '% new visits × ' + camp.margin + '% margin; before campaign costs</div></td><td class="num">' + rm(voucher.gross) + '</td></tr>' +
-        '<tr><td><b>DRAGON10 voucher cost</b></td><td class="num">−' + rm(camp.cost) + '</td></tr>' +
-        '<tr><td><b>DRAGON10 other campaign costs</b></td><td class="num">−' + rm(voucher.otherCost) + '</td></tr>' +
-        '<tr><td><b>DRAGON10 total campaign cost</b></td><td class="num">−' + rm(voucher.totalCost) + '</td></tr>' +
-        '<tr><td><b>DRAGON10 net incremental profit</b><div class="small muted">Gross profit less total campaign cost · estimated</div></td><td class="num">' + rm(voucher.net) + '</td></tr>' +
+        '<tr><td><b>DRAGON10 incremental gross profit</b><div class="small muted">' + roiAmount(voucher.sales, { dp: 0 }) + ' × ' + roiPercent(voucher.incrementalPct) + ' new visits × ' + roiPercent(voucher.margin) + ' margin; before campaign costs</div></td><td class="num">' + roiAmount(voucher.gross) + '</td></tr>' +
+        '<tr><td><b>DRAGON10 voucher cost</b></td><td class="num">−' + roiAmount(voucher.voucherCost) + '</td></tr>' +
+        '<tr><td><b>DRAGON10 other campaign costs</b></td><td class="num">−' + roiAmount(voucher.otherCost) + '</td></tr>' +
+        '<tr><td><b>DRAGON10 total campaign cost</b></td><td class="num">−' + roiAmount(voucher.totalCost) + '</td></tr>' +
+        '<tr><td><b>DRAGON10 net incremental profit</b><div class="small muted">Gross profit less total campaign cost · estimated</div></td><td class="num">' + roiAmount(voucher.net) + '</td></tr>' +
         '<tr><td><b>DRAGON10 net ROI</b><div class="small muted">Net incremental profit ÷ total campaign cost</div></td><td class="num"><b class="' + roiClass(voucher) + '">' + roiLabel(voucher) + '</b></td></tr>' +
-        '<tr class="total"><td>Total estimated benefits<br><span class="small muted">Capacity value + net campaign profit; not booked cash</span></td><td class="num">' + rm(estimatedTotal) + '</td></tr></tbody></table></div>' +
+        '<tr class="total"><td>Total estimated benefits<br><span class="small muted">Capacity value + net campaign profit; not booked cash</span></td><td class="num">' + roiAmount(estimatedTotal) + '</td></tr></tbody></table></div>' +
         '<p class="small muted mt-1">For ' + outlets + ' outlets, the illustrative subscription is ' + JSM.rm0(cost) + '/month. Actual and estimated benefits are not combined.</p></div></div>' +
         '<div class="card mt-2"><h3>Operational improvements (not counted as financial gains)</h3><ul class="small" style="padding-left:18px;line-height:1.9;margin:0">' +
         '<li><b>Duplicate payment:</b> one RM64.10 bill was charged twice (RM128.20 paid); the RM64.10 duplicate excess is pending refund and is not a financial gain.</li>' +
@@ -368,15 +368,52 @@
   // =========================================================
   // REWARDS (restaurant-funded vouchers & points)
   // =========================================================
-  function roi(cp) {
-    var gross = cp.sales * cp.incrementalPct / 100 * cp.margin / 100;
-    var voucherCost = Number(cp.cost) || 0, otherCost = Number(cp.otherCost) || 0;
-    var totalCost = voucherCost + otherCost, net = gross - totalCost;
-    return { gross: gross, net: net, voucherCost: voucherCost, otherCost: otherCost, totalCost: totalCost,
-      roi: totalCost ? net / totalCost * 100 : null };
+  function roiNumber(value) {
+    if (value === undefined || value === null || (typeof value !== 'number' && typeof value !== 'string')) return null;
+    if (typeof value === 'string') {
+      value = value.trim();
+      if (!value) return null;
+      value = Number(value);
+    }
+    return isFinite(value) && value >= 0 ? value : null;
   }
-  function roiLabel(result) { return result.roi === null ? 'N/A' : (result.roi >= 0 ? '+' : '') + Math.round(result.roi) + '%'; }
-  function roiClass(result) { return result.roi === null ? 'muted' : result.roi >= 0 ? 'ok-t' : 'bad-t'; }
+  function roiAmount(value, opts) {
+    var number = roiNumber(value);
+    return number === null ? 'Incomplete' : rm(number, opts);
+  }
+  function roiPercent(value) {
+    var number = roiNumber(value);
+    return number === null ? 'Incomplete' : number + '%';
+  }
+  function roi(cp) {
+    cp = cp || {};
+    var sales = roiNumber(cp.sales), incrementalPct = roiNumber(cp.incrementalPct), margin = roiNumber(cp.margin);
+    var voucherCost = roiNumber(cp.cost), otherCost = roiNumber(cp.otherCost), missing = [];
+    if (incrementalPct !== null && incrementalPct > 100) incrementalPct = null;
+    if (margin !== null && margin > 100) margin = null;
+    if (sales === null) missing.push('sales');
+    if (voucherCost === null || otherCost === null) missing.push('costs');
+    if (incrementalPct === null) missing.push('incrementalPct');
+    if (margin === null) missing.push('margin');
+    var result = { status: 'Incomplete', missing: missing, sales: sales, incrementalPct: incrementalPct, margin: margin,
+      gross: null, net: null, voucherCost: voucherCost, otherCost: otherCost,
+      totalCost: null, roi: null };
+    if (missing.length) return result;
+    result.totalCost = voucherCost + otherCost;
+    result.gross = sales * incrementalPct / 100 * margin / 100;
+    result.net = result.gross - result.totalCost;
+    result.roi = result.totalCost ? result.net / result.totalCost * 100 : null;
+    if (!isFinite(result.gross) || !isFinite(result.totalCost) || !isFinite(result.net) || (result.roi !== null && !isFinite(result.roi))) {
+      result.status = 'Incomplete';
+      result.missing = ['calculation'];
+      result.gross = result.net = result.totalCost = result.roi = null;
+      return result;
+    }
+    result.status = 'Complete';
+    return result;
+  }
+  function roiLabel(result) { return result.status === 'Incomplete' ? 'Incomplete' : result.roi === null ? 'N/A' : (result.roi >= 0 ? '+' : '') + Math.round(result.roi) + '%'; }
+  function roiClass(result) { return result.status === 'Incomplete' || result.roi === null ? 'muted' : result.roi >= 0 ? 'ok-t' : 'bad-t'; }
   P.rewards = {
     title: 'Rewards & vouchers', sub: 'Restaurant-funded vouchers and points, with ROI. JomSplit does not fund or hold any value.',
     html: function (c) {
@@ -385,8 +422,8 @@
       return '<div class="card" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>Campaign</th><th class="num">Issued</th><th class="num">Redeemed</th><th class="num">Voucher cost</th><th class="num">Other campaign costs</th><th class="num">Total campaign cost</th><th class="num">Sales with voucher</th><th class="num">Incremental gross profit</th><th class="num">Net incremental profit</th><th class="num">Net ROI</th><th>Status</th></tr></thead><tbody>' +
         list.map(function (cp) {
           var r = roi(cp);
-          return '<tr><td><b>' + esc(cp.name) + '</b><div class="small muted">assumes ' + cp.incrementalPct + '% new visits, ' + cp.margin + '% margin</div></td><td class="num">' + cp.issued + '</td><td class="num">' + cp.redeemed + '</td><td class="num">' + JSM.rm0(r.voucherCost) + '</td><td class="num">' + JSM.rm0(r.otherCost) + '</td><td class="num">' + JSM.rm0(r.totalCost) + '</td><td class="num">' + JSM.rm0(cp.sales) + '</td>' +
-            '<td class="num">' + JSM.rm0(r.gross) + '</td><td class="num">' + JSM.rm0(r.net) + '</td><td class="num"><b class="' + roiClass(r) + '">' + roiLabel(r) + '</b></td><td><span class="badge ' + (cp.status === 'Running' ? 'ok' : 'grey') + '">' + esc(cp.status) + '</span></td></tr>';
+          return '<tr><td><b>' + esc(cp.name) + '</b><div class="small muted">assumes ' + roiPercent(r.incrementalPct) + ' new visits, ' + roiPercent(r.margin) + ' margin</div></td><td class="num">' + cp.issued + '</td><td class="num">' + cp.redeemed + '</td><td class="num">' + roiAmount(r.voucherCost) + '</td><td class="num">' + roiAmount(r.otherCost) + '</td><td class="num">' + roiAmount(r.totalCost) + '</td><td class="num">' + roiAmount(r.sales, { dp: 0 }) + '</td>' +
+            '<td class="num">' + roiAmount(r.gross) + '</td><td class="num">' + roiAmount(r.net) + '</td><td class="num"><b class="' + roiClass(r) + '">' + roiLabel(r) + '</b></td><td><span class="badge ' + (cp.status === 'Running' ? 'ok' : 'grey') + '">' + esc(cp.status) + '</span></td></tr>';
         }).join('') + '</tbody></table></div></div>' +
         '<p class="hint mt-1">Incremental gross profit = sales with voucher × share of new visits × gross margin. Total campaign cost = voucher cost + other campaign costs. Net incremental profit = gross profit − total campaign cost. Net ROI = net incremental profit ÷ total campaign cost; N/A when total campaign cost is zero.</p>' +
         '<div class="split-2 mt-2"><div class="card"><h3>Create a campaign</h3><form data-form="camp" class="grid grid-2" style="gap:0 12px">' +
@@ -408,16 +445,25 @@
       var f = $('[data-form="camp"]');
       if (!f) return;
       function est() {
-        var val = +f.val.value || 0, min = +f.min.value || 0, issued = +f.issued.value || 0, red = (+f.red.value || 0) / 100, inc = +f.inc.value || 0;
-        var otherCost = Number(f.otherCost.value);
-        if (!f.otherCost.value.trim() || !isFinite(otherCost) || otherCost < 0 || !f.otherCost.validity.valid) {
-          $('#camp-est').innerHTML = '<div class="alert bad mb-2">Enter a valid non-negative other campaign cost.</div>';
+        var fields = [[f.val, 'offer value'], [f.min, 'minimum spend'], [f.issued, 'vouchers to issue'],
+          [f.red, 'expected redemption'], [f.inc, 'new-visit share'], [f.otherCost, 'other campaign costs']];
+        var invalid = fields.filter(function (field) {
+          return roiNumber(field[0].value) === null || !field[0].validity.valid;
+        }).map(function (field) { return field[1]; });
+        if (invalid.length) {
+          $('#camp-est').innerHTML = '<div class="alert bad mb-2"><b>Incomplete</b> · enter valid ' + esc(invalid.join(', ')) + '.</div>';
           return null;
         }
+        var val = roiNumber(f.val.value), min = roiNumber(f.min.value), issued = roiNumber(f.issued.value);
+        var red = roiNumber(f.red.value) / 100, inc = roiNumber(f.inc.value), otherCost = roiNumber(f.otherCost.value);
         var redeemed = Math.round(issued * red), cost = redeemed * val, sales = redeemed * Math.max(min, 1) * 1.12;
+        if (!isFinite(redeemed) || !isFinite(cost) || !isFinite(sales)) {
+          $('#camp-est').innerHTML = '<div class="alert bad mb-2"><b>Incomplete</b> · campaign inputs exceed the supported range.</div>';
+          return null;
+        }
         var cp = { sales: sales, incrementalPct: inc, margin: 65, cost: cost, otherCost: otherCost }, r = roi(cp);
-        $('#camp-est').innerHTML = '<div class="alert ' + (r.roi === null ? 'info' : r.roi >= 0 ? 'ok' : 'warn') + ' mb-2"><span class="alert-ico">' + (r.roi === null ? 'ℹ️' : r.roi >= 0 ? '✓' : '⚠️') + '</span><div>About <b>' + redeemed + '</b> redemptions · voucher cost <b>' + JSM.rm0(r.voucherCost) + '</b> · other campaign costs <b>' + JSM.rm0(r.otherCost) + '</b> · total campaign cost <b>' + JSM.rm0(r.totalCost) + '</b> · incremental gross profit <b>' + JSM.rm0(r.gross) + '</b> · net incremental profit <b>' + JSM.rm0(r.net) + '</b> · estimated net ROI <b>' + roiLabel(r) + '</b>.' + (r.roi !== null && r.roi < 0 ? ' Raise the minimum spend or lower the value.' : '') + '</div></div>';
-        return { cp: cp, redeemed: redeemed, val: val, min: min, issued: issued, otherCost: otherCost };
+        $('#camp-est').innerHTML = '<div class="alert ' + (r.status === 'Incomplete' ? 'warn' : r.roi === null ? 'info' : r.roi >= 0 ? 'ok' : 'warn') + ' mb-2"><span class="alert-ico">' + (r.status === 'Incomplete' ? '⚠️' : r.roi === null ? 'ℹ️' : r.roi >= 0 ? '✓' : '⚠️') + '</span><div>About <b>' + redeemed + '</b> redemptions · voucher cost <b>' + roiAmount(r.voucherCost) + '</b> · other campaign costs <b>' + roiAmount(r.otherCost) + '</b> · total campaign cost <b>' + roiAmount(r.totalCost) + '</b> · incremental gross profit <b>' + roiAmount(r.gross) + '</b> · net incremental profit <b>' + roiAmount(r.net) + '</b> · estimated net ROI <b>' + roiLabel(r) + '</b>.' + (r.roi !== null && r.roi < 0 ? ' Raise the minimum spend or lower the value.' : '') + '</div></div>';
+        return { cp: cp, redeemed: redeemed, val: val, min: min, issued: issued, incrementalPct: inc, otherCost: otherCost };
       }
       f.addEventListener('input', est); est();
       f.addEventListener('submit', function (e) {
@@ -425,7 +471,7 @@
         var x = est();
         if (!x) return;
         var name = (f.type.value === 'free' ? 'Free item worth RM' + x.val : 'RM' + x.val + ' off') + ' (min. spend RM' + x.min + ')';
-        c.setSt(function (s) { s.campaigns = (s.campaigns || []).concat([{ name: name, issued: x.issued, redeemed: 0, cost: 0, otherCost: x.otherCost, sales: 0, incrementalPct: +f.inc.value || 0, margin: 65, status: 'Scheduled' }]); });
+        c.setSt(function (s) { s.campaigns = (s.campaigns || []).concat([{ name: name, issued: x.issued, redeemed: 0, cost: 0, otherCost: x.otherCost, sales: 0, incrementalPct: x.incrementalPct, margin: 65, status: 'Scheduled' }]); });
         JS.toast('Campaign scheduled (simulated). Diners will see it in their Wallet.');
         c.rerender();
       });
