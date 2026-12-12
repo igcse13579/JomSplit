@@ -464,7 +464,7 @@
       html += '<div class="side-group' + (i ? ' divided' : '') + '"><span class="side-group-label">' + esc(g.group) + '</span>' +
         (g.group === 'Financial Assistant' ? '<span class="side-flagship"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.8 7.6 4.2 11.3 4.7 8.6 7.3 9.2 11 6 9.2 2.8 11 3.4 7.3 0.7 4.7 4.4 4.2z"/></svg>FLAGSHIP</span>' : '') + '</div>';
       g.items.forEach(function (it) {
-        html += '<a class="side-link' + (it[0] === page ? ' active' : '') + '" href="' + it[0] + '.html">' + it[2] + '<span>' + it[1] + '</span>' + (it[3] ? '<span class="pri">' + it[3] + '</span>' : '') + '</a>';
+        html += '<a class="side-link' + (it[0] === page ? ' active' : '') + '" href="' + it[0] + '.html">' + it[2] + '<span>' + it[1] + '</span></a>';
       });
     });
     var trial = m.stage === 'subscribed'

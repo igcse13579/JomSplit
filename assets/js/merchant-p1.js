@@ -331,7 +331,7 @@
         body = '<div class="kpi-grid mb-2"><div class="card stat"><div class="label">Bills today (' + esc(outletName) + ')</div><div class="value">' + rows.length + '</div><div class="delta muted">sample bill records · not a live feed</div></div>' +
           '<div class="card stat"><div class="label">Matched</div><div class="value" style="color:var(--ok)">' + cnt.matched + '</div><div class="delta muted">payments = bill total</div></div>' +
           '<div class="card stat"><div class="label">Need attention</div><div class="value" style="color:var(--bad)">' + cnt.issue + '</div><div class="delta muted">failed, partial or duplicate</div></div>' +
-          '<div class="card stat"><div class="label">Reconciliation time</div><div class="value">~2 min</div><div class="delta muted">vs ~45 min by hand (est.)</div></div></div>' +
+          '<div class="card stat" title="Illustrative only. Actual time saved will be measured during the 30-day merchant pilot."><div class="label">Reconciliation time</div><div class="value">~2 min</div><div class="delta muted">vs ~45 min manual · illustrative estimate, to be measured in pilot</div></div></div>' +
           '<div class="card" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>Table / bill</th><th class="num">Bill total</th><th class="num">Paid</th><th>Status</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div></div>' +
           '<p class="hint mt-1">Table 8 is linked to the simulated diner app: try a successful, failed or duplicate payment to update this row. Reminders are simulated and no provider is contacted.</p>';
       } else {
@@ -356,7 +356,7 @@
         b.addEventListener('click', function () {
           var id = b.getAttribute('data-handle'), to = b.getAttribute('data-to');
           c.setSt(function (s) { s.recon = s.recon || {}; s.recon[id] = to; });
-          JS.toast(to === 'reminded' ? 'Payment reminder sent via provider (simulated)' : 'Refund confirmed with provider (simulated)');
+          JS.toast(to === 'reminded' ? 'Reminder emailed (simulated)' : 'Confirmed');
           c.rerender();
         });
       });
