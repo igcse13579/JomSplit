@@ -338,6 +338,27 @@
       var timeSavedValue = 12.5 * 30;
       var estimatedTotal = voucher.status === 'Incomplete' ? null : timeSavedValue + voucher.net;
       var outlets = c.m.outlets || 2, cost = 99 * outlets;
+      var reportOutlet = M.outlets[c.outlet] || M.outlets.ss15, reportState = c.st();
+      var reportReserve = c.outlet === 'ss15' && reportState.setup && reportState.setup.reserve != null
+        ? reportState.setup.reserve : reportOutlet.reserve;
+      var reportReady = JSM.readiness(c.outlet);
+      var forecastInputsComplete = reportReady !== 'Incomplete' &&
+        typeof reportOutlet.opening === 'number' && isFinite(reportOutlet.opening) &&
+        typeof reportReserve === 'number' && isFinite(reportReserve) && reportReserve >= 0 &&
+        typeof M.forecast.supplierPct === 'number' && isFinite(M.forecast.supplierPct);
+      var reserveAlerts = !forecastInputsComplete ? null : JSForecast.ranges(
+        Object.assign({}, reportOutlet, { reserve: reportReserve }), { days: 30 });
+      function reserveAlert(label, result) {
+        if (!result.firstBelow) return '<div class="alert ok mb-1"><span class="alert-ico">✓</span><div><b>' + label + ':</b> no reserve breach in the 30-day forecast.</div></div>';
+        var shortfall = Math.max(0, result.reserve - result.firstBelow.balance);
+        var maxShortfall = Math.max(0, result.reserve - result.low.balance);
+        return '<div class="alert warn mb-1"><span class="alert-ico">⚠️</span><div><b>' + label + ' reserve alert:</b> projected cash falls below ' + JSM.rm0(result.reserve) + ' on <b>' + JSM.fmtDW(result.firstBelow.date) + '</b>; shortfall at alert ' + rm(shortfall) + ' (maximum ' + rm(maxShortfall) + ' on ' + JSM.fmtDW(result.low.date) + ').</div></div>';
+      }
+      var reserveAlertHtml = reserveAlerts
+        ? reserveAlert('Base case', reserveAlerts.base) + reserveAlert('Optimistic case', reserveAlerts.optimistic) + reserveAlert('Pessimistic case', reserveAlerts.pessimistic)
+        : '<div class="alert bad"><span class="alert-ico">⛔</span><div><b>Reserve alerts: Incomplete</b> · required bank or forecast data is unavailable for this outlet.</div></div>';
+      var H = M.forecast.history, wape = JSForecast.wape(H.actual, H.forecast, H.dates, H.dates);
+      var wapeText = typeof wape === 'number' ? wape.toFixed(2) + '%' : wape;
       return '<div class="hero-card"><div class="row between"><div><div class="label">Reported recoveries · simulated sample · 21 Nov–8 Dec 2026</div><div class="big">' + JSM.rm0(actualTotal) + '</div>' +
         '<div class="sub">Demo-recorded recoveries only; not independently verified. Estimated benefits and operational improvements are separate. Duplicate-payment refunds are excluded.</div></div>' +
         '<div class="row"><button class="btn btn-light" onclick="window.print()">Print / save as PDF</button><a class="btn btn-light" href="subscription.html">Subscribe</a></div></div></div>' +
@@ -351,15 +372,17 @@
         '<tr><td><b>DRAGON10 voucher cost</b></td><td class="num">−' + roiAmount(voucher.voucherCost) + '</td></tr>' +
         '<tr><td><b>DRAGON10 other campaign costs</b></td><td class="num">−' + roiAmount(voucher.otherCost) + '</td></tr>' +
         '<tr><td><b>DRAGON10 total campaign cost</b></td><td class="num">−' + roiAmount(voucher.totalCost) + '</td></tr>' +
-        '<tr><td><b>DRAGON10 net incremental profit</b><div class="small muted">Gross profit less total campaign cost · estimated</div></td><td class="num">' + roiAmount(voucher.net) + '</td></tr>' +
+        '<tr><td><b>DRAGON10 net incremental profit</b><div class="small muted">Gross profit less total campaign cost · estimated</div></td><td class="num">' + roiProfitAmount(voucher.net) + '</td></tr>' +
         '<tr><td><b>DRAGON10 net ROI</b><div class="small muted">Net incremental profit ÷ total campaign cost</div></td><td class="num"><b class="' + roiClass(voucher) + '">' + roiLabel(voucher) + '</b></td></tr>' +
-        '<tr class="total"><td>Total estimated benefits<br><span class="small muted">Capacity value + net campaign profit; not booked cash</span></td><td class="num">' + roiAmount(estimatedTotal) + '</td></tr></tbody></table></div>' +
+        '<tr class="total"><td>Total estimated benefits<br><span class="small muted">Capacity value + net campaign profit; not booked cash</span></td><td class="num">' + roiProfitAmount(estimatedTotal) + '</td></tr></tbody></table></div>' +
         '<p class="small muted mt-1">For ' + outlets + ' outlets, the illustrative subscription is ' + JSM.rm0(cost) + '/month. Actual and estimated benefits are not combined.</p></div></div>' +
         '<div class="card mt-2"><h3>Operational improvements (not counted as financial gains)</h3><ul class="small" style="padding-left:18px;line-height:1.9;margin:0">' +
         '<li><b>Duplicate payment:</b> one RM64.10 bill was charged twice (RM128.20 paid); the RM64.10 duplicate excess is pending refund and is not a financial gain.</li>' +
         '<li><b>Short settlement:</b> ' + rm(short) + ' identified on the 6 Dec e-wallet batch and raised with the provider; not counted as recovered until resolved.</li>' +
-        '<li>2 reserve alerts raised <b>16 days before</b> the payroll dip on 24 Dec</li><li>Illustrative weekly sales WAPE: <b>' + (JSForecast.wape(M.forecast.history.actual, M.forecast.history.forecast) * 100).toFixed(1) + '%</b> over 4 weeks. Pilot target: 30-day net cash flow WAPE ≤20%, pending validation.</li>' +
+        '<li>Illustrative weekly sales WAPE: <b>' + wapeText + '</b> over 4 weeks. Pilot target: 30-day net cash flow WAPE ≤20%, pending validation.</li>' +
         '<li>1,284 group bills split and matched automatically</li><li>Average time to settle a group bill: <b>3 min</b> (was ~11 min, est.)</li><li>4 verified diner reviews received</li></ul></div>' +
+        '<div class="card mt-2"><h3>Reserve alerts and supplier lead time</h3><p class="small muted">Illustrative 30-day forecast using the selected outlet’s reserve setting and forecast inputs.</p>' + reserveAlertHtml +
+        '<div class="alert warn mt-1"><span class="alert-ico">≈</span><div><b>Supplier lead time: Incomplete</b> · no supplier order dates, delivery dates or supplier-set lead-time data is available.</div></div></div>' +
         '<div class="card soft mt-2"><b>How we estimate value</b><p class="small muted" style="margin:6px 0 0">DRAGON10 gross incremental profit = campaign sales × estimated new-visit share × gross margin; net incremental profit subtracts voucher and other campaign costs. Net ROI divides net incremental profit by total campaign cost and is N/A when total campaign cost is zero. Staff time is valued at RM30/hour as non-cash capacity, not realized savings. The campaign attribution and margin are assumptions. Operational improvements and duplicate-payment reversals are not financial gains.</p></div>' +
         '<div class="card mt-2 row between"><div><b>Your trial ends in ' + JSM.trialLeft(c.m) + ' days.</b><div class="small muted">The full report arrives on day 30. Then choose to subscribe, or simply stop. No card was taken.</div></div><a class="btn btn-primary" href="subscription.html">See plan</a></div>' + ILLUS;
     }
@@ -380,6 +403,15 @@
   function roiAmount(value, opts) {
     var number = roiNumber(value);
     return number === null ? 'Incomplete' : rm(number, opts);
+  }
+  function roiProfitAmount(value) {
+    if (value === undefined || value === null || (typeof value !== 'number' && typeof value !== 'string')) return 'Incomplete';
+    if (typeof value === 'string') {
+      value = value.trim();
+      if (!value) return 'Incomplete';
+      value = Number(value);
+    }
+    return isFinite(value) ? rm(value) : 'Incomplete';
   }
   function roiPercent(value) {
     var number = roiNumber(value);
@@ -423,7 +455,7 @@
         list.map(function (cp) {
           var r = roi(cp);
           return '<tr><td><b>' + esc(cp.name) + '</b><div class="small muted">assumes ' + roiPercent(r.incrementalPct) + ' new visits, ' + roiPercent(r.margin) + ' margin</div></td><td class="num">' + cp.issued + '</td><td class="num">' + cp.redeemed + '</td><td class="num">' + roiAmount(r.voucherCost) + '</td><td class="num">' + roiAmount(r.otherCost) + '</td><td class="num">' + roiAmount(r.totalCost) + '</td><td class="num">' + roiAmount(r.sales, { dp: 0 }) + '</td>' +
-            '<td class="num">' + roiAmount(r.gross) + '</td><td class="num">' + roiAmount(r.net) + '</td><td class="num"><b class="' + roiClass(r) + '">' + roiLabel(r) + '</b></td><td><span class="badge ' + (cp.status === 'Running' ? 'ok' : 'grey') + '">' + esc(cp.status) + '</span></td></tr>';
+            '<td class="num">' + roiAmount(r.gross) + '</td><td class="num">' + roiProfitAmount(r.net) + '</td><td class="num"><b class="' + roiClass(r) + '">' + roiLabel(r) + '</b></td><td><span class="badge ' + (cp.status === 'Running' ? 'ok' : 'grey') + '">' + esc(cp.status) + '</span></td></tr>';
         }).join('') + '</tbody></table></div></div>' +
         '<p class="hint mt-1">Incremental gross profit = sales with voucher × share of new visits × gross margin. Total campaign cost = voucher cost + other campaign costs. Net incremental profit = gross profit − total campaign cost. Net ROI = net incremental profit ÷ total campaign cost; N/A when total campaign cost is zero.</p>' +
         '<div class="split-2 mt-2"><div class="card"><h3>Create a campaign</h3><form data-form="camp" class="grid grid-2" style="gap:0 12px">' +
@@ -439,7 +471,7 @@
         '<div><div class="card"><h3>Points programme</h3><div class="row between"><span class="muted">Earn</span><b>' + esc(pts.earnRate) + '</b></div><div class="row between"><span class="muted">Redeem</span><b>' + esc(pts.redeem) + '</b></div>' +
         '<div class="row between"><span class="muted">Points outstanding</span><b>' + pts.outstanding.toLocaleString() + '</b></div><div class="row between"><span class="muted">Value owed to diners</span><b>' + rm(pts.liabilityRM) + '</b></div>' +
         '<p class="hint mt-1" style="margin-bottom:0">The RM value is an estimated redemption liability; expected redemptions are not yet included in cash-flow forecasts. Points are usable only at Dragon One Dining, not cash, not transferable.</p></div>' +
-        '<div class="card soft mt-2 small"><b>Rules we enforce</b><ul style="padding-left:18px;margin:6px 0 0;line-height:1.7"><li>Funded by the restaurant, not by JomSplit</li><li>Applied automatically on the table bill</li><li>Not cash, not transferable, no cash-out</li><li>Diners see them in their JomSplit Wallet</li></ul></div></div></div>' + ILLUS;
+        '<div class="card soft mt-2 small"><b>Rewards notes</b><ul style="padding-left:18px;margin:6px 0 0;line-height:1.7"><li>Funded by the restaurant, not by JomSplit</li><li>Sample vouchers may be applied automatically on the table bill</li><li>Not cash, not transferable, no cash-out</li><li>New scheduled campaigns do not yet appear in the diner Wallet; Wallet integration is planned</li></ul></div></div></div>' + ILLUS;
     },
     bind: function (c) {
       var f = $('[data-form="camp"]');
@@ -462,7 +494,7 @@
           return null;
         }
         var cp = { sales: sales, incrementalPct: inc, margin: 65, cost: cost, otherCost: otherCost }, r = roi(cp);
-        $('#camp-est').innerHTML = '<div class="alert ' + (r.status === 'Incomplete' ? 'warn' : r.roi === null ? 'info' : r.roi >= 0 ? 'ok' : 'warn') + ' mb-2"><span class="alert-ico">' + (r.status === 'Incomplete' ? '⚠️' : r.roi === null ? 'ℹ️' : r.roi >= 0 ? '✓' : '⚠️') + '</span><div>About <b>' + redeemed + '</b> redemptions · voucher cost <b>' + roiAmount(r.voucherCost) + '</b> · other campaign costs <b>' + roiAmount(r.otherCost) + '</b> · total campaign cost <b>' + roiAmount(r.totalCost) + '</b> · incremental gross profit <b>' + roiAmount(r.gross) + '</b> · net incremental profit <b>' + roiAmount(r.net) + '</b> · estimated net ROI <b>' + roiLabel(r) + '</b>.' + (r.roi !== null && r.roi < 0 ? ' Raise the minimum spend or lower the value.' : '') + '</div></div>';
+        $('#camp-est').innerHTML = '<div class="alert ' + (r.status === 'Incomplete' ? 'warn' : r.roi === null ? 'info' : r.roi >= 0 ? 'ok' : 'warn') + ' mb-2"><span class="alert-ico">' + (r.status === 'Incomplete' ? '⚠️' : r.roi === null ? 'ℹ️' : r.roi >= 0 ? '✓' : '⚠️') + '</span><div><b>Projected results (illustrative; not actual campaign performance)</b> · about <b>' + redeemed + '</b> redemptions · voucher cost <b>' + roiAmount(r.voucherCost) + '</b> · other campaign costs <b>' + roiAmount(r.otherCost) + '</b> · total campaign cost <b>' + roiAmount(r.totalCost) + '</b> · incremental gross profit <b>' + roiAmount(r.gross) + '</b> · net incremental profit <b>' + roiProfitAmount(r.net) + '</b> · estimated net ROI <b>' + roiLabel(r) + '</b>.' + (r.roi !== null && r.roi < 0 ? ' Raise the minimum spend or lower the value.' : '') + '</div></div>';
         return { cp: cp, redeemed: redeemed, val: val, min: min, issued: issued, incrementalPct: inc, otherCost: otherCost };
       }
       f.addEventListener('input', est); est();
@@ -472,7 +504,7 @@
         if (!x) return;
         var name = (f.type.value === 'free' ? 'Free item worth RM' + x.val : 'RM' + x.val + ' off') + ' (min. spend RM' + x.min + ')';
         c.setSt(function (s) { s.campaigns = (s.campaigns || []).concat([{ name: name, issued: x.issued, redeemed: 0, cost: 0, otherCost: x.otherCost, sales: 0, incrementalPct: x.incrementalPct, margin: 65, status: 'Scheduled' }]); });
-        JS.toast('Campaign scheduled (simulated). Diners will see it in their Wallet.');
+        JS.toast('Campaign scheduled (simulated). Wallet integration is planned; this campaign will not appear in the diner Wallet yet.');
         c.rerender();
       });
     }

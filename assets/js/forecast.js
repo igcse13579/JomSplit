@@ -63,8 +63,9 @@
       ev[day].push({ label: label, amount: amt });
     }
 
-    // Include the next due supplier bill so the horizon-end liability is visible.
-    for (i = -14; i <= N; i++) {
+    // Include the first supplier due date after the horizon so known in-horizon
+    // sales are represented even when their payment falls just outside it.
+    for (i = -14; i <= N + 6; i++) {
       if (addDays(start, i).getDay() !== 1) continue;
       var wk = 0;
       for (var k = i - 7; k < i; k++) wk += sales[k] || 0;
@@ -119,11 +120,27 @@
     return { base: run(outlet, opts), optimistic: run(outlet, v(R.optimistic)), pessimistic: run(outlet, v(R.pessimistic)) };
   }
 
-  // Weighted absolute percentage error: sum|A-F| / sum A
-  function wape(actual, forecast) {
+  // Returns a percentage; optional period arrays let callers verify alignment.
+  function wape(actual, forecast, actualPeriods, forecastPeriods) {
+    if (!Array.isArray(actual) || !Array.isArray(forecast) || actual.length !== forecast.length) return 'Incomplete';
+    if (actualPeriods !== undefined || forecastPeriods !== undefined) {
+      if (!Array.isArray(actualPeriods) || !Array.isArray(forecastPeriods) ||
+          actualPeriods.length !== actual.length || forecastPeriods.length !== forecast.length) return 'Incomplete';
+      for (var i = 0; i < actual.length; i++) {
+        if (actualPeriods[i] == null || forecastPeriods[i] == null || actualPeriods[i] !== forecastPeriods[i]) return 'Incomplete';
+      }
+    }
+
     var num = 0, den = 0;
-    actual.forEach(function (a, i) { num += Math.abs(a - forecast[i]); den += Math.abs(a); });
-    return den ? num / den : 0;
+    for (var j = 0; j < actual.length; j++) {
+      var a = actual[j], f = forecast[j];
+      if (typeof a !== 'number' || !isFinite(a) || typeof f !== 'number' || !isFinite(f)) return 'Incomplete';
+      num += Math.abs(a - f);
+      den += Math.abs(a);
+    }
+    if (den === 0) return 'N/A';
+    var percentage = num / den * 100;
+    return isFinite(percentage) ? Math.round(percentage * 100) / 100 : 'Incomplete';
   }
 
   function weekOf(dateStr) {

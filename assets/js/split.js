@@ -32,6 +32,11 @@
     var active = ids.filter(function (id) {
       return isFinite(weights[id]) && weights[id] > 0 && (!caps || caps[id] > 0);
     });
+    if (!caps && active.length === ids.length && active.every(function (id) { return weights[id] === weights[ids[0]]; })) {
+      var each = Math.floor(amount / ids.length), extra = amount - each * ids.length;
+      ids.forEach(function (id, i) { out[id] = each + (i < extra ? 1 : 0); });
+      return out;
+    }
     while (left > 0 && active.length) {
       var W = active.reduce(function (s, id) { return s + weights[id]; }, 0);
       if (W <= 0 || !isFinite(W)) break;

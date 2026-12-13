@@ -7,6 +7,7 @@
   'use strict';
   var D = window.JS_DATA, J = window.JSDiner, I = J.I, S = J.SCREENS, B = J.BINDERS;
   var esc = JS.esc, rm = JS.rm, store = JS.store, app = J.app;
+  var LOCKING_STATUSES = ['paid', 'processing', 'retrying'];
   var DN = {}; D.diners.forEach(function (d) { DN[d.id] = d; });
 
   function rmS(sen) { return rm(sen / 100); }
@@ -60,11 +61,11 @@
   function getState(key) { return store.get('bill:' + key, null); }
   function ensureState(key) { var s = getState(key); if (!s) { s = defaultState(key); saveState(key, s); } return s; }
   function saveState(key, st) { store.set('bill:' + key, st); }
-  function hasPaidOrProcessing(st) {
+  function hasLockingPayment(st) {
     var payments = st && st.payments || {};
     return (st && st.diners || []).some(function (id) {
       var payment = payments[id];
-      return payment && (payment.status === 'paid' || payment.status === 'processing');
+      return payment && LOCKING_STATUSES.indexOf(payment.status) !== -1;
     });
   }
   function calc(key, st) { return JSSplit.compute(billDef(key), st || ensureState(key)); }
@@ -315,7 +316,7 @@
     if (st.phase === 'split' && syncCustom(key, st)) saveState(key, st);
     var b = billDef(key), r = calc(key, st);
     var locked = st.phase !== 'split';
-    var paymentLocked = hasPaidOrProcessing(st);
+    var paymentLocked = hasLockingPayment(st);
     var my = r.per.you.total;
 
     var head = '<div class="card flat row nowrap" style="padding:14px"><div class="icon">' + (key === 'ocr' ? I.receipt : I.store) + '</div><div class="grow">' +
@@ -330,11 +331,11 @@
     if (locked || paymentLocked) {
       return J.stackScreen(billTitle(key), 'bills', head +
         (paymentLocked
-          ? '<div class="alert warn mb-2"><span class="alert-ico">⚠️</span><div>Split locked – a payment has already been made.</div></div>'
+          ? '<div class="alert warn mb-2"><span class="alert-ico">⚠️</span><div>Split locked – a payment is in progress or has already been made.</div></div>'
           : '<div class="alert ok mb-2"><span class="alert-ico">✓</span><div>The group confirmed the split (' + esc(modeLabel(st.mode)) + '). Your share is <b>' + rmS(my) + '</b>.</div></div>') +
         summaryHTML(key, st, r) +
         (locked ? '<a class="btn btn-primary btn-lg btn-block mt-2" href="#pay">Go to payment</a>' : '') +
-        (paymentLocked ? '' : '<button class="btn btn-ghost btn-block" data-reopen>Change the split</button>'));
+        (paymentLocked ? '<button class="btn btn-ghost btn-block" data-reopen disabled>Change the split</button>' : '<button class="btn btn-ghost btn-block" data-reopen>Change the split</button>'));
     }
 
     var seg = '<div class="seg mb-2">' + MODES.map(function (m) {
@@ -439,7 +440,7 @@
     var re = $('[data-reopen]');
     if (re) re.addEventListener('click', function () {
       var latest = getState(key) || st;
-      if (hasPaidOrProcessing(latest)) { JS.toast('Split locked – a payment has already been made.'); return; }
+      if (hasLockingPayment(latest)) { JS.toast('Split locked – a payment is in progress or has already been made.'); return; }
       latest.phase = 'split'; latest.groupOk = {};
       saveState(key, latest); refresh();
     });

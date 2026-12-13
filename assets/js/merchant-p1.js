@@ -400,13 +400,19 @@
         (big.slice(0, 10).map(function (b) { return '<tr><td style="white-space:nowrap">' + JSM.fmtDW(b.date) + '</td><td>' + esc(b.label) + '</td><td class="num">' + rm(-b.amount) + '</td><td class="num"' + (b.bal < o.reserve ? ' style="color:var(--bad);font-weight:600"' : '') + '>' + JSM.rm0(b.bal) + '</td></tr>'; }).join('') || '<tr><td colspan="4" class="muted">None in this period.</td></tr>') +
         '</tbody></table></div></div>';
 
-      var H = M.forecast.history, w = F.wape(H.actual, H.forecast);
-      var acc = '<div class="card"><h3>Forecast vs actual</h3><p class="small muted">Illustrative weekly sales, SS15. Error measure: WAPE = Σ|actual − forecast| ÷ Σ actual.</p>' +
+      var H = M.forecast.history, w = F.wape(H.actual, H.forecast, H.dates, H.dates);
+      var wapeText = typeof w === 'number' ? w.toFixed(2) + '%' : w;
+      var acc = '<div class="card"><h3>Forecast vs actual</h3><p class="small muted">Illustrative weekly sales, SS15. Error measure: WAPE = Σ|actual − forecast| ÷ Σ|actual|.</p>' +
         JSM.barChart(H.labels.map(function (l, i) { return { label: l, value: H.actual[i] }; }), { compare: H.forecast, dates: H.dates, compareNames: ['Actual', 'Forecast'], h: 220, w: 440, aria: 'Forecast vs actual' }) +
         '<div class="legend"><span><i style="background:#3e6a85"></i>Actual</span><span><i style="background:#89cff0"></i>Forecast</span></div>' +
-        '<div class="row between mt-2"><span>Illustrative weekly sales WAPE, last 4 weeks</span><b style="font-size:1.3rem">' + (w * 100).toFixed(1) + '%</b></div><p class="hint" style="margin:0">This sample result is not the cash-flow pilot metric. Pilot target: 30-day net cash flow WAPE ≤20%, pending validation.</p></div>';
+        '<div class="row between mt-2"><span>Illustrative weekly sales WAPE, last 4 weeks</span><b style="font-size:1.3rem">' + wapeText + '</b></div><p class="hint" style="margin:0">This sample result is not the cash-flow pilot metric. Pilot target: 30-day net cash flow WAPE ≤20%, pending validation.</p></div>';
       var pending = R.base.afterHorizonTotal;
-      var horizonNote = pending > 0 ? '<p class="hint mt-1">The chart shows cash, not net assets. It excludes ' + rm(pending) + ' in the next supplier payment, scheduled after this horizon (' + JSM.fmtDW(R.base.afterHorizon[0].date) + ').</p>' : '';
+      var cashAfterSupplierLiabilities = R.base.end.balance - pending;
+      var horizonNote = '<div class="card soft mt-2"><h3>Forecast summary</h3>' +
+        '<div class="row between"><span>Cash balance on the last forecast day</span><b>' + rm(R.base.end.balance) + '</b></div>' +
+        '<div class="row between mt-1"><span>Supplier liabilities due after forecast horizon</span><b>' + rm(pending) + '</b></div>' +
+        '<div class="row between mt-1"><span>Cash after setting aside those liabilities</span><b>' + rm(cashAfterSupplierLiabilities) + '</b></div>' +
+        '<p class="hint mt-1" style="margin-bottom:0">Supplier liabilities due after the horizon are shown separately and are not included in the daily cash-flow line or its reserve alerts.</p></div>';
 
       var how = '<details class="card mt-2"><summary><b>How this forecast is calculated</b></summary><ul class="small mt-1" style="line-height:1.8">' +
         '<li>Starting balance: sample bank balance of ' + JSM.rm0(o.opening) + ' as of 8 Dec 2026; source feeds in this prototype are simulated and do not refresh.</li>' +
@@ -415,7 +421,7 @@
         '<li>Outflows: supplier payments every Monday (' + (M.forecast.supplierPct * 100) + '% of last week’s sales), daily variable costs (' + (M.forecast.variablePct * 100) + '%), rent, loan, utilities, payroll, year-end bonus and SST remittance on their due dates.</li>' +
         '<li>Optimistic and pessimistic lines are fixed sensitivity cases, not probabilities or statistical confidence bounds. They do not measure all possible uncertainty.</li></ul></details>';
 
-      var main = seg + alerts.join('<div class="mt-1"></div>') + '<div class="card mt-2">' + chart + legend + horizonNote + '</div>' +
+      var main = seg + alerts.join('<div class="mt-1"></div>') + '<div class="card mt-2">' + chart + legend + '</div>' + horizonNote +
         '<p class="hint mt-1">Forecasts do not yet include expected points redemptions.</p>' +
         '<div class="split-2 mt-2">' + upcoming + acc + '</div>' + how;
 
@@ -508,7 +514,7 @@
       cmp('Maximum reserve shortfall', Math.max(0, o.reserve - base.low.balance), Math.max(0, o.reserve - sc.low.balance), JSM.rm0, false) +
       cmp('Days below reserve', base.daysBelow, sc.daysBelow, function (v) { return String(Math.round(v)); }, false) +
       cmp('Cash balance on day 90', base.end.balance, sc.end.balance, JSM.rm0, true) +
-      cmp('Supplier payments after day 90', base.afterHorizonTotal, sc.afterHorizonTotal, JSM.rm0, false) +
+      cmp('Supplier liabilities due after forecast horizon', base.afterHorizonTotal, sc.afterHorizonTotal, JSM.rm0, false) +
       cmp('Cash after setting aside those payments', base.end.balance - base.afterHorizonTotal, sc.end.balance - sc.afterHorizonTotal, JSM.rm0, true) +
       '</tbody></table></div>';
   }

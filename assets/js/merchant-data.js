@@ -157,9 +157,10 @@ window.JS_MDATA = {
   ],
 
   // ---- rewards (restaurant-funded) ----
+  // Other campaign costs are illustrative estimates for creative and print materials, pending invoice validation.
   campaigns: [
-    { name: 'DRAGON10 · RM10 off (min. spend RM150)', issued: 420, redeemed: 138, cost: 1380, sales: 24860, incrementalPct: 35, margin: 65, status: 'Running' },
-    { name: 'Free Chinese tea for 4 (min. spend RM80)', issued: 300, redeemed: 96, cost: 576, sales: 9420, incrementalPct: 20, margin: 65, status: 'Running' }
+    { name: 'DRAGON10 · RM10 off (min. spend RM150)', issued: 420, redeemed: 138, cost: 1380, otherCost: 200, sales: 24860, incrementalPct: 35, margin: 65, status: 'Running' },
+    { name: 'Free Chinese tea for 4 (min. spend RM80)', issued: 300, redeemed: 96, cost: 576, otherCost: 100, sales: 9420, incrementalPct: 20, margin: 65, status: 'Running' }
   ],
   points: { earnRate: 'RM1 = 1 point', redeem: '100 points = RM5 off', outstanding: 18240, liabilityRM: 912 },
 
