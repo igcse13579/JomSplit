@@ -22,6 +22,9 @@
   --stage: #e3ebf0;         /* page behind the phone frame */
   --surface: #ffffff;
   --device: #f2f5f8;
+  --toast-bg: #1f2933;
+  --toast-color: #ffffff;
+  --toast-border: transparent;
 
   --ok: #1e8a4c;   --ok-bg: #dcf5e6;
   --warn: #93600f; --warn-bg: #fdf1d8;
@@ -296,15 +299,22 @@ table.table { width: 100%; border-collapse: collapse; font-size: .88rem; }
 /* ---------- Toast ---------- */
 .toast-host { position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%); z-index: 1000; display: grid; gap: 8px; justify-items: center; width: min(340px, calc(100% - 40px)); pointer-events: none; }
 .toast {
-  background: var(--navy); color: #fff; padding: 11px 16px; border-radius: 12px; box-shadow: var(--shadow-lg);
+  background: var(--toast-bg); color: var(--toast-color); border: 1px solid var(--toast-border);
+  padding: 11px 16px; border-radius: 12px; box-shadow: var(--shadow-lg);
   font-size: .86rem; animation: toast-in .2s ease-out; max-width: 340px;
 }
+.senior-mode .toast { font-size: 18px; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* =========================================================
    Phone frame + diner app
    ========================================================= */
 .stage-body { background: var(--stage); min-height: 100vh; }
+.dark-mode {
+  --toast-bg: #f5f7fa;
+  --toast-color: #111827;
+  --toast-border: #cbd5e1;
+}
 .stage-body.dark-mode {
   --baby-50: #172a37;
   --baby-100: #203544;
@@ -332,6 +342,11 @@ table.table { width: 100%; border-collapse: collapse; font-size: .88rem; }
   --info-bg: #203544;
   --shadow: 0 1px 2px rgba(0, 0, 0, .2), 0 4px 16px rgba(0, 0, 0, .18);
   --shadow-lg: 0 12px 40px rgba(0, 0, 0, .4);
+}
+.dark-mode .toast {
+  background-color: var(--toast-bg);
+  color: var(--toast-color);
+  border-color: var(--toast-border);
 }
 .stage-body.dark-mode .btn-primary { background: #356784; color: #fff; }
 .stage-body.dark-mode .btn-primary:hover { background: #427d9d; }
