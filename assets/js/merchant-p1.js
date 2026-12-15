@@ -469,7 +469,7 @@
     if (opts.promo) {
       ben.push('The promotion is expected to lift sales about ' + Math.round(M.forecast.promo.lift * 100) + '% from 15 Dec to 15 Jan.');
       risk.push('Voucher costs and set-up (' + JSM.rm0(M.forecast.promo.setup) + ') come before the extra sales, so the lowest balance ' + (dLow < 0 ? 'gets worse by ' + JSM.rm0(-dLow) : 'barely changes') + '.');
-      cond.push('Only worth it if more than about 35% of redemptions are genuinely new visits. Check this in Rewards after 2 weeks.');
+      cond.push('Illustrative incremental revenue share: about 35%. Check campaign revenue attribution in Rewards after 2 weeks.');
     }
     if (opts.extraStaff) {
       ben.push(opts.extraStaff + ' more staff could shorten waiting times on peak festive days.');

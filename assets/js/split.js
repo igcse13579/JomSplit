@@ -3,8 +3,8 @@
    All money is handled in integer sen to avoid rounding errors.
 
    Order of charges:
-     subtotal → + service charge → + SST on (subtotal + service charge)
-     → minus voucher (if min. spend met) → table total
+     subtotal → minus voucher (if min. spend met) → + service charge
+     → + SST on (discounted subtotal + service charge) → table total
    Each component is split in sen with largest remainder; diner totals
    are the sums of their components.
    ========================================================= */
@@ -81,12 +81,12 @@
 
     var S = items.reduce(function (s, it) { return s + sen(it.price); }, 0);
     var v = bill.voucher;
-    var SC = Math.round(S * (ch.serviceChargePct || 0) / 100);
-    var SST = Math.round((S + SC) * (ch.sstPct || 0) / 100);
-    var grossTotal = S + SC + SST;
     var D = (v && state.voucherOn !== false && S >= sen(v.minSpend || 0))
-      ? Math.min(sen(v.amount), grossTotal) : 0;
-    var T = grossTotal - D;
+      ? Math.min(sen(v.amount), S) : 0;
+    var netSubtotal = S - D;
+    var SC = Math.round(netSubtotal * (ch.serviceChargePct || 0) / 100);
+    var SST = Math.round((netSubtotal + SC) * (ch.sstPct || 0) / 100);
+    var T = netSubtotal + SC + SST;
 
     var res = {
       items: items, subtotal: S, discount: D, serviceCharge: SC, sst: SST, total: T,
@@ -175,8 +175,49 @@
     } else {
       subPer = largestRemainder(S, ids, w);
       discPer = largestRemainder(D, ids, w, subPer);
-      scPer = largestRemainder(SC, ids, w);
-      sstPer = largestRemainder(SST, ids, w);
+      var netPer = {};
+      ids.forEach(function (id) { netPer[id] = subPer[id] - discPer[id]; });
+      scPer = largestRemainder(SC, ids, netPer);
+      var taxablePer = {};
+      ids.forEach(function (id) { taxablePer[id] = netPer[id] + scPer[id]; });
+      sstPer = largestRemainder(SST, ids, taxablePer);
+    }
+    if (mode !== 'custom' || customValid) {
+      var targetPer = largestRemainder(T, ids, w);
+      var receivers = [], donors = [];
+      ids.forEach(function (id) {
+        var current = subPer[id] - discPer[id] + scPer[id] + sstPer[id];
+        var adjustment = targetPer[id] - current;
+        if (adjustment > 0) receivers.push({ id: id, remaining: adjustment });
+        else if (adjustment < 0) donors.push({ id: id, remaining: -adjustment });
+      });
+      while (receivers.length && donors.length) {
+        var receiver = receivers[0], donor = donors[0];
+        var transfer = Math.min(receiver.remaining, donor.remaining), leftToTransfer = transfer;
+        var serviceTransfer = Math.min(leftToTransfer, scPer[donor.id]);
+        scPer[donor.id] -= serviceTransfer;
+        scPer[receiver.id] += serviceTransfer;
+        leftToTransfer -= serviceTransfer;
+        var sstTransfer = Math.min(leftToTransfer, sstPer[donor.id]);
+        sstPer[donor.id] -= sstTransfer;
+        sstPer[receiver.id] += sstTransfer;
+        leftToTransfer -= sstTransfer;
+        var discountTransfer = Math.min(leftToTransfer, discPer[receiver.id], subPer[donor.id] - discPer[donor.id]);
+        discPer[receiver.id] -= discountTransfer;
+        discPer[donor.id] += discountTransfer;
+        leftToTransfer -= discountTransfer;
+        if (leftToTransfer > 0) {
+          res.error = 'Split rounding adjustment exceeds the allocated charges and discount.';
+          break;
+        }
+        receiver.remaining -= transfer;
+        donor.remaining -= transfer;
+        if (!receiver.remaining) receivers.shift();
+        if (!donor.remaining) donors.shift();
+      }
+      if ((receivers.length || donors.length) && !res.error) {
+        res.error = 'Split rounding adjustment could not be balanced.';
+      }
     }
     ids.forEach(function (id) {
       var t = subPer[id] - discPer[id] + scPer[id] + sstPer[id];

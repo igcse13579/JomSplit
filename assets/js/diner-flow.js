@@ -292,9 +292,9 @@
   function summaryHTML(key, st, r) {
     var b = billDef(key);
     var lines = '<div class="kv"><span>Subtotal (' + r.items.length + ' items)</span><span class="num">' + rmS(r.subtotal) + '</span></div>';
+    if (b.voucher) lines += '<div class="kv"><span>Voucher ' + esc(b.voucher.code) + ' <span class="badge ok">restaurant-funded</span></span><span class="num">' + (r.discount ? '−' + rmS(r.discount) : rmS(0)) + '</span></div>';
     if (r.charges.serviceChargePct) lines += '<div class="kv"><span>Service charge ' + r.charges.serviceChargePct + '%</span><span class="num">' + rmS(r.serviceCharge) + '</span></div>';
     if (r.charges.sstPct) lines += '<div class="kv"><span>SST ' + r.charges.sstPct + '%</span><span class="num">' + rmS(r.sst) + '</span></div>';
-    if (b.voucher) lines += '<div class="kv"><span>Voucher ' + esc(b.voucher.code) + ' <span class="badge ok">restaurant-funded</span></span><span class="num">' + (r.discount ? '−' + rmS(r.discount) : rmS(0)) + '</span></div>';
     lines += '<div class="kv total"><span>' + (key === 'ocr' ? 'Receipt total' : 'Table total') + '</span><span class="num">' + rmS(r.total) + '</span></div>';
 
     var people = st.diners.map(function (id) {

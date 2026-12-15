@@ -336,7 +336,7 @@
       var actual = [{ k: 'Unpaid shares recovered', v: 742.30, d: '9 reminders for failed or partial group payments' }];
       var actualTotal = actual.reduce(function (sum, item) { return sum + item.v; }, 0);
       var timeSavedValue = 12.5 * 30;
-      var estimatedTotal = voucher.status === 'Incomplete' ? null : timeSavedValue + voucher.net;
+      var merchantFinancialValue = netMerchantFinancialValue(camp);
       var outlets = c.m.outlets || 2, cost = 99 * outlets;
       var reportOutlet = M.outlets[c.outlet] || M.outlets.ss15, reportState = c.st();
       var reportReserve = c.outlet === 'ss15' && reportState.setup && reportState.setup.reserve != null
@@ -366,16 +366,12 @@
         '<div class="card"><h3>Reported financial recoveries (sample)</h3><div class="table-wrap"><table class="table"><thead><tr><th>Recovered value</th><th class="num">Amount</th></tr></thead><tbody>' +
         actual.map(function (i) { return '<tr><td><b>' + esc(i.k) + '</b><div class="small muted">' + esc(i.d) + '</div></td><td class="num">' + rm(i.v) + '</td></tr>'; }).join('') +
         '<tr class="total"><td>Total reported recoveries</td><td class="num">' + rm(actualTotal) + '</td></tr></tbody></table></div></div>' +
-        '<div class="card"><h3>Estimated benefits (not realized cash)</h3><div class="table-wrap"><table class="table"><thead><tr><th>Estimated value source</th><th class="num">Amount</th></tr></thead><tbody>' +
-        '<tr><td><b>Reconciliation capacity value</b><div class="small muted">12.5 hours × RM30/hour; non-cash unless payroll cost is reduced</div></td><td class="num">' + rm(timeSavedValue) + '</td></tr>' +
-        '<tr><td><b>DRAGON10 incremental gross profit</b><div class="small muted">' + roiAmount(voucher.sales, { dp: 0 }) + ' × ' + roiPercent(voucher.incrementalPct) + ' new visits × ' + roiPercent(voucher.margin) + ' margin; before campaign costs</div></td><td class="num">' + roiAmount(voucher.gross) + '</td></tr>' +
+        '<div class="card"><h3>Estimated net merchant financial value (not realized cash)</h3><div class="table-wrap"><table class="table"><thead><tr><th>Estimated value source</th><th class="num">Amount</th></tr></thead><tbody>' +
+        '<tr><td><b>DRAGON10 incremental gross profit</b><div class="small muted">' + roiAmount(voucher.sales, { dp: 0 }) + ' × ' + roiPercent(voucher.incrementalPct) + ' illustrative incremental revenue share × ' + roiPercent(voucher.margin) + ' margin</div></td><td class="num">' + roiAmount(voucher.gross) + '</td></tr>' +
         '<tr><td><b>DRAGON10 voucher cost</b></td><td class="num">−' + roiAmount(voucher.voucherCost) + '</td></tr>' +
-        '<tr><td><b>DRAGON10 other campaign costs</b></td><td class="num">−' + roiAmount(voucher.otherCost) + '</td></tr>' +
-        '<tr><td><b>DRAGON10 total campaign cost</b></td><td class="num">−' + roiAmount(voucher.totalCost) + '</td></tr>' +
-        '<tr><td><b>DRAGON10 net incremental profit</b><div class="small muted">Gross profit less total campaign cost · estimated</div></td><td class="num">' + roiProfitAmount(voucher.net) + '</td></tr>' +
-        '<tr><td><b>DRAGON10 net ROI</b><div class="small muted">Net incremental profit ÷ total campaign cost</div></td><td class="num"><b class="' + roiClass(voucher) + '">' + roiLabel(voucher) + '</b></td></tr>' +
-        '<tr class="total"><td>Total estimated benefits<br><span class="small muted">Capacity value + net campaign profit; not booked cash</span></td><td class="num">' + roiProfitAmount(estimatedTotal) + '</td></tr></tbody></table></div>' +
-        '<p class="small muted mt-1">For ' + outlets + ' outlets, the illustrative subscription is ' + JSM.rm0(cost) + '/month. Actual and estimated benefits are not combined.</p></div></div>' +
+        '<tr class="total"><td>Net Merchant Financial Value<br><span class="small muted">Incremental gross profit less voucher cost · Excel-aligned estimate</span></td><td class="num">' + roiProfitAmount(merchantFinancialValue) + '</td></tr></tbody></table></div>' +
+        '<p class="small muted mt-1">Other campaign costs are included in Rewards net ROI but excluded from this Excel-aligned metric. For ' + outlets + ' outlets, the illustrative subscription is ' + JSM.rm0(cost) + '/month. Reported recoveries are separate.</p></div>' +
+        '<div class="card"><h3>Estimated productivity value (separate; not financial value)</h3><div class="value">' + rm(timeSavedValue) + '</div><p class="small muted mt-1">12.5 hours × RM30/hour of non-cash reconciliation capacity. Not realized savings unless payroll cost is reduced; excluded from Net Merchant Financial Value.</p></div></div>' +
         '<div class="card mt-2"><h3>Operational improvements (not counted as financial gains)</h3><ul class="small" style="padding-left:18px;line-height:1.9;margin:0">' +
         '<li><b>Duplicate payment:</b> one RM64.10 bill was charged twice (RM128.20 paid); the RM64.10 duplicate excess is pending refund and is not a financial gain.</li>' +
         '<li><b>Short settlement:</b> ' + rm(short) + ' identified on the 6 Dec e-wallet batch and raised with the provider; not counted as recovered until resolved.</li>' +
@@ -383,7 +379,7 @@
         '<li>1,284 group bills split and matched automatically</li><li>Average time to settle a group bill: <b>3 min</b> (was ~11 min, est.)</li><li>4 verified diner reviews received</li></ul></div>' +
         '<div class="card mt-2"><h3>Reserve alerts and supplier lead time</h3><p class="small muted">Illustrative 30-day forecast using the selected outlet’s reserve setting and forecast inputs.</p>' + reserveAlertHtml +
         '<div class="alert warn mt-1"><span class="alert-ico">≈</span><div><b>Supplier lead time: Incomplete</b> · no supplier order dates, delivery dates or supplier-set lead-time data is available.</div></div></div>' +
-        '<div class="card soft mt-2"><b>How we estimate value</b><p class="small muted" style="margin:6px 0 0">DRAGON10 gross incremental profit = campaign sales × estimated new-visit share × gross margin; net incremental profit subtracts voucher and other campaign costs. Net ROI divides net incremental profit by total campaign cost and is N/A when total campaign cost is zero. Staff time is valued at RM30/hour as non-cash capacity, not realized savings. The campaign attribution and margin are assumptions. Operational improvements and duplicate-payment reversals are not financial gains.</p></div>' +
+        '<div class="card soft mt-2"><b>How we estimate value</b><p class="small muted" style="margin:6px 0 0">Excel-aligned Net Merchant Financial Value = campaign sales × illustrative incremental revenue share × gross margin, less voucher cost. Rewards net ROI separately subtracts voucher and other campaign costs. Staff time is valued at RM30/hour as non-cash capacity and is shown separately, not added to financial value. Campaign attribution and margin are assumptions. Operational improvements and duplicate-payment reversals are not financial gains.</p></div>' +
         '<div class="card mt-2 row between"><div><b>Your trial ends in ' + JSM.trialLeft(c.m) + ' days.</b><div class="small muted">The full report arrives on day 30. Then choose to subscribe, or simply stop. No card was taken.</div></div><a class="btn btn-primary" href="subscription.html">See plan</a></div>' + ILLUS;
     }
   };
@@ -444,6 +440,13 @@
     result.status = 'Complete';
     return result;
   }
+  function netMerchantFinancialValue(cp) {
+    var result = roi(cp);
+    return result.status === 'Incomplete' ? null : result.gross - result.voucherCost;
+  }
+  window.JSMerchant = window.JSMerchant || {};
+  window.JSMerchant.roi = roi;
+  window.JSMerchant.netMerchantFinancialValue = netMerchantFinancialValue;
   function roiLabel(result) { return result.status === 'Incomplete' ? 'Incomplete' : result.roi === null ? 'N/A' : (result.roi >= 0 ? '+' : '') + Math.round(result.roi) + '%'; }
   function roiClass(result) { return result.status === 'Incomplete' || result.roi === null ? 'muted' : result.roi >= 0 ? 'ok-t' : 'bad-t'; }
   P.rewards = {
@@ -454,17 +457,17 @@
       return '<div class="card" style="padding:0"><div class="table-wrap"><table class="table"><thead><tr><th>Campaign</th><th class="num">Issued</th><th class="num">Redeemed</th><th class="num">Voucher cost</th><th class="num">Other campaign costs</th><th class="num">Total campaign cost</th><th class="num">Sales with voucher</th><th class="num">Incremental gross profit</th><th class="num">Net incremental profit</th><th class="num">Net ROI</th><th>Status</th></tr></thead><tbody>' +
         list.map(function (cp) {
           var r = roi(cp);
-          return '<tr><td><b>' + esc(cp.name) + '</b><div class="small muted">assumes ' + roiPercent(r.incrementalPct) + ' new visits, ' + roiPercent(r.margin) + ' margin</div></td><td class="num">' + cp.issued + '</td><td class="num">' + cp.redeemed + '</td><td class="num">' + roiAmount(r.voucherCost) + '</td><td class="num">' + roiAmount(r.otherCost) + '</td><td class="num">' + roiAmount(r.totalCost) + '</td><td class="num">' + roiAmount(r.sales, { dp: 0 }) + '</td>' +
+          return '<tr><td><b>' + esc(cp.name) + '</b><div class="small muted">assumes ' + roiPercent(r.incrementalPct) + ' illustrative incremental revenue share, ' + roiPercent(r.margin) + ' margin</div></td><td class="num">' + cp.issued + '</td><td class="num">' + cp.redeemed + '</td><td class="num">' + roiAmount(r.voucherCost) + '</td><td class="num">' + roiAmount(r.otherCost) + '</td><td class="num">' + roiAmount(r.totalCost) + '</td><td class="num">' + roiAmount(r.sales, { dp: 0 }) + '</td>' +
             '<td class="num">' + roiAmount(r.gross) + '</td><td class="num">' + roiProfitAmount(r.net) + '</td><td class="num"><b class="' + roiClass(r) + '">' + roiLabel(r) + '</b></td><td><span class="badge ' + (cp.status === 'Running' ? 'ok' : 'grey') + '">' + esc(cp.status) + '</span></td></tr>';
         }).join('') + '</tbody></table></div></div>' +
-        '<p class="hint mt-1">Incremental gross profit = sales with voucher × share of new visits × gross margin. Total campaign cost = voucher cost + other campaign costs. Net incremental profit = gross profit − total campaign cost. Net ROI = net incremental profit ÷ total campaign cost; N/A when total campaign cost is zero.</p>' +
+        '<p class="hint mt-1">Incremental gross profit = sales with voucher × illustrative incremental revenue share × gross margin. Total campaign cost = voucher cost + other campaign costs. Net incremental profit = gross profit − total campaign cost. Net ROI = net incremental profit ÷ total campaign cost; N/A when total campaign cost is zero.</p>' +
         '<div class="split-2 mt-2"><div class="card"><h3>Create a campaign</h3><form data-form="camp" class="grid grid-2" style="gap:0 12px">' +
         '<label class="field"><span>Offer</span><select name="type"><option value="rm">RM off the bill</option><option value="free">Free item</option></select></label>' +
         '<label class="field"><span>Value (RM)</span><input type="number" name="val" value="15" min="1"></label>' +
         '<label class="field"><span>Minimum spend (RM)</span><input type="number" name="min" value="200" min="0"></label>' +
         '<label class="field"><span>Vouchers to issue</span><input type="number" name="issued" value="300" min="1"></label>' +
         '<label class="field"><span>Expected redemption %</span><input type="number" name="red" value="30" min="1" max="100"></label>' +
-        '<label class="field"><span>Share that are new visits %</span><input type="number" name="inc" value="30" min="0" max="100"></label>' +
+        '<label class="field"><span>Illustrative incremental revenue share (%)</span><input type="number" name="inc" value="30" min="0" max="100"></label>' +
         '<label class="field"><span>Other campaign costs (RM)</span><input type="number" name="otherCost" value="0" min="0" step="0.01" required></label>' +
         '<div style="grid-column:1/-1" id="camp-est"></div>' +
         '<div style="grid-column:1/-1" class="row"><button class="btn btn-primary" type="submit">Schedule campaign (simulated)</button></div></form></div>' +
@@ -478,7 +481,7 @@
       if (!f) return;
       function est() {
         var fields = [[f.val, 'offer value'], [f.min, 'minimum spend'], [f.issued, 'vouchers to issue'],
-          [f.red, 'expected redemption'], [f.inc, 'new-visit share'], [f.otherCost, 'other campaign costs']];
+          [f.red, 'expected redemption'], [f.inc, 'incremental revenue share'], [f.otherCost, 'other campaign costs']];
         var invalid = fields.filter(function (field) {
           return roiNumber(field[0].value) === null || !field[0].validity.valid;
         }).map(function (field) { return field[1]; });
