@@ -1,37 +1,178 @@
 (function (global) {
   'use strict';
 
+  var VERSION = '1.0.0';
+
   function runTestCases() {
-    var results = [];
-
-    function test(name, fn) {
-      try {
-        fn();
-        results.push({ name: name, passed: true });
-      } catch (error) {
-        results.push({ name: name, passed: false, error: error.message });
-      }
-    }
-
-    function assertEqual(actual, expected, message) {
-      if (actual !== expected) {
-        throw new Error(message + ' (expected ' + expected + ', got ' + actual + ')');
-      }
-    }
-
-    function assertClose(actual, expected, message) {
-      if (Math.abs(actual - expected) > 0.000001) {
-        throw new Error(message + ' (expected ' + expected + ', got ' + actual + ')');
-      }
-    }
-
     var split = global.JSSplit;
     var merchant = global.JSMerchant;
-    if (!split || !merchant) {
-      throw new Error('Load the split and merchant business functions before running tests.');
+    var forecast = global.JSForecast;
+    if (!split || !merchant || !forecast) {
+      throw new Error('Load the split, merchant and forecast business functions before running tests.');
     }
 
-    test('Table 8 applies voucher before service charge and SST', function () {
+    var excelTests = [], splitTests = [];
+    function equal(actual, expected) {
+      return actual === expected;
+    }
+    function close(actual, expected) {
+      return typeof actual === 'number' && Math.abs(actual - expected) < 0.000001;
+    }
+    function record(target, feature, testCase, expected, run, comparator) {
+      var actual, passed = false, error = null;
+      try {
+        actual = run();
+        passed = comparator ? comparator(actual, expected) : equal(actual, expected);
+      } catch (e) {
+        actual = 'Error';
+        error = e.message;
+      }
+      target.push({
+        feature: feature, testCase: testCase, expected: expected,
+        actual: actual, status: passed ? 'Pass' : 'Fail', error: error
+      });
+    }
+    function cashInput(overrides) {
+      return Object.assign({
+        openingCash: 5000,
+        expectedReceipts: 8000,
+        otherInflows: 0,
+        delayedReceipts: 0,
+        variableExpenses: 6000,
+        fixedExpenses: 3000,
+        receiptChange: 0,
+        variableChange: 0
+      }, overrides || {});
+    }
+    function splitBill(mode, state) {
+      var bill = {
+        items: [{ id: 'food', price: 100, share: { A: 30, B: 45, C: 25 } }],
+        voucher: { amount: 6, minSpend: 100 },
+        charges: { serviceChargePct: 10, sstPct: 6 }
+      };
+      return split.compute(bill, Object.assign({ mode: mode, diners: ['A', 'B', 'C'] }, state || {}));
+    }
+    function splitResult(mode, state) {
+      var result = splitBill(mode, state);
+      return {
+        total: result.total / 100,
+        shares: ['A', 'B', 'C'].map(function (id) { return result.per[id].total / 100; }),
+        balanced: result.ok
+      };
+    }
+
+    var roiBase = { incrementalRevenue: 500, margin: 0.4, totalCampaignCosts: 100 };
+    var roiLoss = { incrementalRevenue: 100, margin: 0.4, totalCampaignCosts: 100 };
+    var roiFree = { incrementalRevenue: 500, margin: 0.4, totalCampaignCosts: 0 };
+    var roiIncomplete = { incrementalRevenue: null, margin: 0.4, totalCampaignCosts: 100 };
+    var roiCases = [
+      ['Base case', roiBase, 1],
+      ['Loss case', roiLoss, -0.6],
+      ['No campaign cost', roiFree, ''],
+      ['Incomplete Data Test', roiIncomplete, 'Incomplete']
+    ];
+    roiCases.forEach(function (item) {
+      record(excelTests, 'Voucher ROI', item[0], item[2], function () {
+        var result = merchant.roi(item[1]);
+        return result.status === 'Incomplete' ? 'Incomplete' : result.roi === null ? '' : result.roi;
+      }, typeof item[2] === 'number' ? close : equal);
+    });
+
+    var merchantCases = [
+      ['Base case', { verifiedPaymentRecovery: 100, actualLabourSavings: 50, netIncrementalProfit: 100, subscriptionFee: 99, otherCosts: 0 }, 151],
+      ['Loss case', { verifiedPaymentRecovery: 0, actualLabourSavings: 0, netIncrementalProfit: -60, subscriptionFee: 99, otherCosts: 20 }, -179],
+      ['Free trial', { verifiedPaymentRecovery: 100, actualLabourSavings: 0, netIncrementalProfit: 100, subscriptionFee: 0, otherCosts: 0 }, 200],
+      ['Incomplete Data Test', { verifiedPaymentRecovery: 100, actualLabourSavings: 50, netIncrementalProfit: 100, subscriptionFee: 99 }, 'Incomplete']
+    ];
+    merchantCases.forEach(function (item) {
+      record(excelTests, 'Merchant Value Report', item[0], item[2], function () {
+        return merchant.netMerchantFinancialValue(item[1]);
+      }, typeof item[2] === 'number' ? close : equal);
+    });
+
+    var forecastCases = [
+      ['Base case', cashInput(), 4000],
+      ['Downside', cashInput({ receiptChange: -0.2, variableChange: 0.1 }), 1800],
+      ['Settlement delay', cashInput({ delayedReceipts: 2000 }), 2000],
+      ['Incomplete Data Test', cashInput({ expectedReceipts: undefined }), 'Incomplete']
+    ];
+    forecastCases.forEach(function (item) {
+      record(excelTests, 'Cash flow forecast', item[0], item[2], function () {
+        return forecast.calculateClosingCash(item[1]);
+      }, typeof item[2] === 'number' ? close : equal);
+    });
+
+    [
+      ['Downside', cashInput({ receiptChange: -0.2, variableChange: 0.1 }), 'Below reserve'],
+      ['Settlement delay', cashInput({ delayedReceipts: 2000 }), 'Below reserve']
+    ].forEach(function (item) {
+      record(excelTests, 'Liquidity alert', item[0], item[2], function () {
+        return forecast.liquidityStatus(forecast.calculateClosingCash(item[1]), 2500);
+      });
+    });
+
+    record(excelTests, 'Data completeness', 'Incomplete Data Test', 'Incomplete', function () {
+      return forecast.dataCompleteness(cashInput({ expectedReceipts: undefined }));
+    });
+
+    record(splitTests, 'Split', 'Excel equal split formula', {
+      total: 110, shares: [36.67, 36.67, 36.66], balanced: true
+    }, function () {
+      return splitResult('equal');
+    }, function (actual, expected) {
+      return actual.balanced === expected.balanced && close(actual.total, expected.total) &&
+        actual.shares.every(function (share, i) { return close(share, expected.shares[i]); });
+    });
+    record(splitTests, 'Split', 'Excel itemised split formula', {
+      total: 110, shares: [33, 49.5, 27.5], balanced: true
+    }, function () {
+      return splitResult('item');
+    }, function (actual, expected) {
+      return actual.balanced === expected.balanced && close(actual.total, expected.total) &&
+        actual.shares.every(function (share, i) { return close(share, expected.shares[i]); });
+    });
+    record(splitTests, 'Split', 'Excel percentage split formula', {
+      total: 110, shares: [55, 33, 22], balanced: true
+    }, function () {
+      return splitResult('percent', { percents: { A: 50, B: 30, C: 20 } });
+    }, function (actual, expected) {
+      return actual.balanced === expected.balanced && close(actual.total, expected.total) &&
+        actual.shares.every(function (share, i) { return close(share, expected.shares[i]); });
+    });
+    record(splitTests, 'Split', 'RM116.60 equal split rounding', [38.87, 38.87, 38.86], function () {
+      var result = split.compute({
+        items: [{ id: 'bill', price: 116.60 }],
+        charges: { serviceChargePct: 0, sstPct: 0 },
+        voucher: null
+      }, { mode: 'equal', diners: ['A', 'B', 'C'] });
+      return ['A', 'B', 'C'].map(function (id) { return result.per[id].total / 100; });
+    }, function (actual, expected) {
+      return actual.every(function (share, i) { return close(share, expected[i]); });
+    });
+    record(splitTests, 'Split', 'Full voucher redemption across all split modes', [0, 0, 0, 0, 0], function () {
+      var bill = {
+        items: [{ id: 'food', price: 100, share: { A: 1, B: 1, C: 1 } }],
+        voucher: { amount: 116, minSpend: 100 },
+        charges: { serviceChargePct: 10, sstPct: 6 }
+      };
+      var methods = [
+        { mode: 'equal' },
+        { mode: 'item', shares: { food: { A: 1, B: 1, C: 1 } } },
+        { mode: 'percent', percents: { A: 34, B: 33, C: 33 } },
+        { mode: 'custom', custom: { A: '0.00', B: '0.00', C: '0.00' } },
+        { mode: 'full', payer: 'A' }
+      ];
+      return methods.map(function (method) {
+        var result = split.compute(bill, Object.assign({ diners: ['A', 'B', 'C'] }, method));
+        if (!result.ok) throw new Error(method.mode + ' split was invalid: ' + result.error);
+        return result.total / 100;
+      });
+    }, function (actual, expected) {
+      return actual.every(function (total, i) { return close(total, expected[i]); });
+    });
+    record(splitTests, 'Split', 'Table 8 bill balance', {
+      total: 201.12, shares: [42.73, 51.38, 49.92, 57.09], balanced: true
+    }, function () {
       var bill = global.JS_DATA.tableBill;
       var state = {
         mode: 'item',
@@ -42,74 +183,56 @@
       };
       bill.items.forEach(function (item) { state.shares[item.id] = item.share; });
       var result = split.compute(bill, state);
-
-      assertEqual(result.subtotal, 18200, 'Table 8 subtotal');
-      assertEqual(result.discount, 1000, 'Table 8 voucher');
-      assertEqual(result.serviceCharge, 1720, 'Service charge after voucher');
-      assertEqual(result.sst, 1135, 'SST after voucher and service charge');
-      assertEqual(result.total, 20055, 'Excel-aligned Table 8 total');
-      assertEqual(result.sumOfShares, result.total, 'Table 8 shares balance');
-      assertEqual(result.per.you.total, 4261, 'Excel-aligned first diner share');
-      assertEqual(result.per.meiling.total, 5124, 'Excel-aligned second diner share');
-      assertEqual(result.per.jason.total, 4977, 'Excel-aligned third diner share');
-      assertEqual(result.per.arjun.total, 5693, 'Excel-aligned fourth diner share');
-    });
-
-    test('Equal split allocates remaining cents deterministically', function () {
-      var result = split.compute({
-        items: [{ id: 'bill', price: 116.60 }],
-        charges: { serviceChargePct: 0, sstPct: 0 },
-        voucher: null
-      }, { mode: 'equal', diners: ['one', 'two', 'three'] });
-
-      assertEqual(result.per.one.total, 3887, 'First share in sen');
-      assertEqual(result.per.two.total, 3887, 'Second share in sen');
-      assertEqual(result.per.three.total, 3886, 'Third share in sen');
-      assertEqual(result.sumOfShares, 11660, 'Equal split sum in sen');
-    });
-
-    test('Full voucher redemption leaves every split method at zero', function () {
-      var bill = {
-        items: [{ id: 'meal', price: 100, share: { one: 1, two: 1 } }],
-        voucher: { amount: 100, minSpend: 100 },
-        charges: { serviceChargePct: 10, sstPct: 6 }
+      return {
+        total: result.total / 100,
+        shares: bill.diners.map(function (id) { return result.per[id].total / 100; }),
+        balanced: result.ok && result.sumOfShares === result.total
       };
-      var methods = [
-        { mode: 'equal' },
-        { mode: 'item', shares: { meal: { one: 1, two: 1 } } },
-        { mode: 'percent', percents: { one: 50, two: 50 } },
-        { mode: 'custom', custom: { one: '0.00', two: '0.00' } },
-        { mode: 'full', payer: 'one' }
-      ];
-
-      methods.forEach(function (method) {
-        var result = split.compute(bill, Object.assign({
-          diners: ['one', 'two'],
-          voucherOn: true
-        }, method));
-        assertEqual(result.total, 0, method.mode + ' bill total');
-        assertEqual(result.sumOfShares, 0, method.mode + ' allocated total');
-        assertEqual(result.per.one.total + result.per.two.total, 0, method.mode + ' diner totals');
-        assertEqual(result.ok, true, method.mode + ' split validity');
-      });
+    }, function (actual, expected) {
+      return actual.balanced === expected.balanced && close(actual.total, expected.total) &&
+        actual.shares.every(function (share, i) { return close(share, expected.shares[i]); });
     });
 
-    test('Net Merchant Financial Value matches the Excel formula, separate from ROI costs', function () {
-      var campaign = global.JS_MDATA.campaigns[0];
-      var roi = merchant.roi(campaign);
-      var value = merchant.netMerchantFinancialValue(campaign);
-
-      assertClose(roi.gross, 5655.65, 'Incremental gross profit');
-      assertClose(value, 4275.65, 'Net Merchant Financial Value');
-      assertClose(roi.net, 4075.65, 'Rewards ROI includes all campaign costs');
-    });
-
+    var results = excelTests.concat(splitTests);
     return {
-      passed: results.filter(function (result) { return result.passed; }).length,
-      failed: results.filter(function (result) { return !result.passed; }).length,
+      version: VERSION,
+      exportedAt: new Date().toISOString().slice(0, 10),
+      excelTestCount: excelTests.length,
+      excelPassed: excelTests.filter(function (result) { return result.status === 'Pass'; }).length,
+      excelFailed: excelTests.filter(function (result) { return result.status !== 'Pass'; }).length,
+      splitTestCount: splitTests.length,
+      splitPassed: splitTests.filter(function (result) { return result.status === 'Pass'; }).length,
+      splitFailed: splitTests.filter(function (result) { return result.status !== 'Pass'; }).length,
       results: results
     };
   }
 
+  function exportTestResults() {
+    var report = runTestCases();
+    var rows = [['Version', 'Export date', 'Suite', 'Feature', 'Test case', 'Expected', 'Actual', 'Status']];
+    report.results.forEach(function (result, index) {
+      rows.push([
+        report.version,
+        report.exportedAt,
+        index < report.excelTestCount ? 'Prototype Validation' : 'Additional split tests',
+        result.feature,
+        result.testCase,
+        JSON.stringify(result.expected),
+        JSON.stringify(result.actual),
+        result.status
+      ]);
+    });
+    function csvCell(value) { return '"' + String(value).replace(/"/g, '""') + '"'; }
+    var csv = rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n');
+    var url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = 'JomSplit-validation-' + report.exportedAt + '.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+    return report;
+  }
+
   global.runTestCases = runTestCases;
+  global.exportTestResults = exportTestResults;
 })(window);

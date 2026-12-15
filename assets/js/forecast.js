@@ -26,6 +26,30 @@
     return 1;
   }
 
+  function dataCompleteness(input) {
+    var required = ['openingCash', 'expectedReceipts', 'otherInflows', 'delayedReceipts',
+      'variableExpenses', 'fixedExpenses', 'receiptChange', 'variableChange'];
+    if (!input) return 'Incomplete';
+    return required.every(function (key) {
+      return typeof input[key] === 'number' && isFinite(input[key]);
+    }) ? 'Complete' : 'Incomplete';
+  }
+
+  function calculateClosingCash(input) {
+    if (dataCompleteness(input) !== 'Complete') return 'Incomplete';
+    var adjustedReceipts = input.expectedReceipts * (1 + input.receiptChange);
+    var adjustedVariableExpenses = input.variableExpenses * (1 + input.variableChange);
+    var closingCash = input.openingCash + adjustedReceipts + input.otherInflows -
+      input.delayedReceipts - adjustedVariableExpenses - input.fixedExpenses;
+    return isFinite(closingCash) ? Math.round(closingCash * 100) / 100 : 'Incomplete';
+  }
+
+  function liquidityStatus(balance, reserve) {
+    if (typeof balance !== 'number' || !isFinite(balance) ||
+        typeof reserve !== 'number' || !isFinite(reserve)) return 'Incomplete';
+    return balance < reserve ? 'Below reserve' : 'At / above reserve';
+  }
+
   /**
    * outlet: JS_MDATA.outlets[id]
    * opts: { days, salesPct, costPct, extraStaff, supplierDelay, promo, label }
@@ -101,11 +125,18 @@
       var variable = sales[i] * F.variablePct * costMul;
       if (opts.promo && iso(dd) >= F.promo.from && iso(dd) <= F.promo.to) variable += sales[i] * F.promo.costPct;
       var outflow = out[i] + variable;
-      bal += inflow - outflow;
-      var row = { i: i, date: iso(dd), sales: sales[i], inflow: inflow, outflow: outflow, balance: bal, events: ev[i] };
+      bal = calculateClosingCash({
+        openingCash: bal, expectedReceipts: inflow, otherInflows: 0, delayedReceipts: 0,
+        variableExpenses: variable, fixedExpenses: out[i], receiptChange: 0, variableChange: 0
+      });
+      if (bal === 'Incomplete') throw new Error('Forecast cash inputs are incomplete.');
+      var reserveStatus = liquidityStatus(bal, outlet.reserve);
+      if (reserveStatus === 'Incomplete') throw new Error('Forecast reserve inputs are incomplete.');
+      var row = { i: i, date: iso(dd), sales: sales[i], inflow: inflow, outflow: outflow,
+        balance: bal, reserveStatus: reserveStatus, events: ev[i] };
       days.push(row);
       if (bal < low.balance) low = row;
-      if (bal < outlet.reserve) { below++; if (!firstBelow) firstBelow = row; }
+      if (reserveStatus === 'Below reserve') { below++; if (!firstBelow) firstBelow = row; }
       if (bal < 0 && !firstNegative) firstNegative = row;
     }
     var afterHorizonTotal = afterHorizon.reduce(function (sum, payment) { return sum + payment.amount; }, 0);
@@ -148,5 +179,8 @@
     return Math.floor((d - start) / 86400000 / 7) + 1;
   }
 
-  window.JSForecast = { run: run, ranges: ranges, wape: wape, iso: iso, parse: parse, addDays: addDays, weekOf: weekOf };
+  window.JSForecast = {
+    run: run, ranges: ranges, wape: wape, iso: iso, parse: parse, addDays: addDays, weekOf: weekOf,
+    calculateClosingCash: calculateClosingCash, dataCompleteness: dataCompleteness, liquidityStatus: liquidityStatus
+  };
 })();

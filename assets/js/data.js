@@ -25,8 +25,8 @@ window.JS_DATA = {
 
   // Charges applied to a table bill (illustrative)
   charges: {
-    serviceChargePct: 10,   // on food subtotal after voucher
-    sstPct: 6               // on (discounted subtotal + service charge)
+    serviceChargePct: 10,   // on food subtotal before discount
+    sstPct: 6               // on food subtotal before discount
   },
 
   // The demo diner and their friends at Table 8 (SS15 Subang)

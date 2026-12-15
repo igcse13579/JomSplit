@@ -123,7 +123,7 @@
     // receipt
     '<g transform="translate(14 150)"><rect width="96" height="88" rx="12" fill="#fff" stroke="#c4e7f8" stroke-width="2"/>' +
     '<g font-family="Poppins, sans-serif" font-size="8" fill="#1f3a4d"><text x="10" y="17" font-weight="700">Split ✓</text>' +
-    '<circle cx="14" cy="31" r="4" fill="#5487a4"/><text x="22" y="34">RM42.97</text>' +
+    '<circle cx="14" cy="31" r="4" fill="#5487a4"/><text x="22" y="34">RM42.73</text>' +
     '<circle cx="14" cy="45" r="4" fill="#df8d57"/><text x="22" y="48">RM51.66</text>' +
     '<circle cx="14" cy="59" r="4" fill="#5ea67a"/><text x="22" y="62">RM50.19</text>' +
     '<circle cx="14" cy="73" r="4" fill="#9479c2"/><text x="22" y="76">RM57.39</text></g>' +

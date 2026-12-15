@@ -3,8 +3,8 @@
    All money is handled in integer sen to avoid rounding errors.
 
    Order of charges:
-     subtotal → minus voucher (if min. spend met) → + service charge
-     → + SST on (discounted subtotal + service charge) → table total
+     subtotal → + service charge and SST (both on subtotal)
+     → minus voucher (if min. spend met) → table total
    Each component is split in sen with largest remainder; diner totals
    are the sums of their components.
    ========================================================= */
@@ -81,12 +81,12 @@
 
     var S = items.reduce(function (s, it) { return s + sen(it.price); }, 0);
     var v = bill.voucher;
+    var SC = Math.round(S * (ch.serviceChargePct || 0) / 100);
+    var SST = Math.round(S * (ch.sstPct || 0) / 100);
+    var grossTotal = S + SC + SST;
     var D = (v && state.voucherOn !== false && S >= sen(v.minSpend || 0))
-      ? Math.min(sen(v.amount), S) : 0;
-    var netSubtotal = S - D;
-    var SC = Math.round(netSubtotal * (ch.serviceChargePct || 0) / 100);
-    var SST = Math.round((netSubtotal + SC) * (ch.sstPct || 0) / 100);
-    var T = netSubtotal + SC + SST;
+      ? Math.min(sen(v.amount), grossTotal) : 0;
+    var T = grossTotal - D;
 
     var res = {
       items: items, subtotal: S, discount: D, serviceCharge: SC, sst: SST, total: T,
@@ -174,13 +174,11 @@
       ids.forEach(function (id) { subPer[id] = grossPer[id] - scPer[id] - sstPer[id]; });
     } else {
       subPer = largestRemainder(S, ids, w);
-      discPer = largestRemainder(D, ids, w, subPer);
-      var netPer = {};
-      ids.forEach(function (id) { netPer[id] = subPer[id] - discPer[id]; });
-      scPer = largestRemainder(SC, ids, netPer);
-      var taxablePer = {};
-      ids.forEach(function (id) { taxablePer[id] = netPer[id] + scPer[id]; });
-      sstPer = largestRemainder(SST, ids, taxablePer);
+      scPer = largestRemainder(SC, ids, w);
+      sstPer = largestRemainder(SST, ids, w);
+      var grossPer = {};
+      ids.forEach(function (id) { grossPer[id] = subPer[id] + scPer[id] + sstPer[id]; });
+      discPer = largestRemainder(D, ids, w, grossPer);
     }
     if (mode !== 'custom' || customValid) {
       var targetPer = largestRemainder(T, ids, w);

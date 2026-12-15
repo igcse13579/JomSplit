@@ -1,0 +1,22 @@
+Version,Export date,Suite,Feature,Test case,Expected,Actual,Status
+1.0.0,2026-12-15,Prototype Validation,Voucher ROI,Base case,1,1,Pass
+1.0.0,2026-12-15,Prototype Validation,Voucher ROI,Loss case,-0.6,-0.6,Pass
+1.0.0,2026-12-15,Prototype Validation,Voucher ROI,No campaign cost,,,Pass
+1.0.0,2026-12-15,Prototype Validation,Voucher ROI,Incomplete Data Test,Incomplete,Incomplete,Pass
+1.0.0,2026-12-15,Prototype Validation,Merchant Value Report,Base case,151,151,Pass
+1.0.0,2026-12-15,Prototype Validation,Merchant Value Report,Loss case,-179,-179,Pass
+1.0.0,2026-12-15,Prototype Validation,Merchant Value Report,Free trial,200,200,Pass
+1.0.0,2026-12-15,Prototype Validation,Merchant Value Report,Incomplete Data Test,Incomplete,Incomplete,Pass
+1.0.0,2026-12-15,Prototype Validation,Cash flow forecast,Base case,4000,4000,Pass
+1.0.0,2026-12-15,Prototype Validation,Cash flow forecast,Downside,1800,1800,Pass
+1.0.0,2026-12-15,Prototype Validation,Cash flow forecast,Settlement delay,2000,2000,Pass
+1.0.0,2026-12-15,Prototype Validation,Cash flow forecast,Incomplete Data Test,Incomplete,Incomplete,Pass
+1.0.0,2026-12-15,Prototype Validation,Liquidity alert,Downside,Below reserve,Below reserve,Pass
+1.0.0,2026-12-15,Prototype Validation,Liquidity alert,Settlement delay,Below reserve,Below reserve,Pass
+1.0.0,2026-12-15,Prototype Validation,Data completeness,Incomplete Data Test,Incomplete,Incomplete,Pass
+1.0.0,2026-12-15,Additional split tests,Split,Excel equal split formula,"{""total"":110,""shares"":[36.67,36.67,36.66],""balanced"":true}","{""total"":110,""shares"":[36.67,36.67,36.66],""balanced"":true}",Pass
+1.0.0,2026-12-15,Additional split tests,Split,Excel itemised split formula,"{""total"":110,""shares"":[33,49.5,27.5],""balanced"":true}","{""total"":110,""shares"":[33,49.5,27.5],""balanced"":true}",Pass
+1.0.0,2026-12-15,Additional split tests,Split,Excel percentage split formula,"{""total"":110,""shares"":[55,33,22],""balanced"":true}","{""total"":110,""shares"":[55,33,22],""balanced"":true}",Pass
+1.0.0,2026-12-15,Additional split tests,Split,RM116.60 equal split rounding,"[38.87,38.87,38.86]","[38.87,38.87,38.86]",Pass
+1.0.0,2026-12-15,Additional split tests,Split,Full voucher redemption across all split modes,"[0,0,0,0,0]","[0,0,0,0,0]",Pass
+1.0.0,2026-12-15,Additional split tests,Split,Table 8 bill balance,"{""total"":201.12,""shares"":[42.73,51.38,49.92,57.09],""balanced"":true}","{""total"":201.12,""shares"":[42.73,51.38,49.92,57.09],""balanced"":true}",Pass

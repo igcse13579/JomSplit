@@ -336,8 +336,18 @@
       var actual = [{ k: 'Unpaid shares recovered', v: 742.30, d: '9 reminders for failed or partial group payments' }];
       var actualTotal = actual.reduce(function (sum, item) { return sum + item.v; }, 0);
       var timeSavedValue = 12.5 * 30;
-      var merchantFinancialValue = netMerchantFinancialValue(camp);
       var outlets = c.m.outlets || 2, cost = 99 * outlets;
+      var verifiedPaymentRecovery = null;
+      var actualLabourSavings = 0;
+      var subscriptionFee = c.m.stage === 'subscribed' ? cost : 0;
+      var otherIncrementalCosts = 0;
+      var merchantFinancialValue = netMerchantFinancialValue({
+        verifiedPaymentRecovery: verifiedPaymentRecovery,
+        actualLabourSavings: actualLabourSavings,
+        netIncrementalProfit: voucher.net,
+        subscriptionFee: subscriptionFee,
+        otherCosts: otherIncrementalCosts
+      });
       var reportOutlet = M.outlets[c.outlet] || M.outlets.ss15, reportState = c.st();
       var reportReserve = c.outlet === 'ss15' && reportState.setup && reportState.setup.reserve != null
         ? reportState.setup.reserve : reportOutlet.reserve;
@@ -366,11 +376,14 @@
         '<div class="card"><h3>Reported financial recoveries (sample)</h3><div class="table-wrap"><table class="table"><thead><tr><th>Recovered value</th><th class="num">Amount</th></tr></thead><tbody>' +
         actual.map(function (i) { return '<tr><td><b>' + esc(i.k) + '</b><div class="small muted">' + esc(i.d) + '</div></td><td class="num">' + rm(i.v) + '</td></tr>'; }).join('') +
         '<tr class="total"><td>Total reported recoveries</td><td class="num">' + rm(actualTotal) + '</td></tr></tbody></table></div></div>' +
-        '<div class="card"><h3>Estimated net merchant financial value (not realized cash)</h3><div class="table-wrap"><table class="table"><thead><tr><th>Estimated value source</th><th class="num">Amount</th></tr></thead><tbody>' +
-        '<tr><td><b>DRAGON10 incremental gross profit</b><div class="small muted">' + roiAmount(voucher.sales, { dp: 0 }) + ' × ' + roiPercent(voucher.incrementalPct) + ' illustrative incremental revenue share × ' + roiPercent(voucher.margin) + ' margin</div></td><td class="num">' + roiAmount(voucher.gross) + '</td></tr>' +
-        '<tr><td><b>DRAGON10 voucher cost</b></td><td class="num">−' + roiAmount(voucher.voucherCost) + '</td></tr>' +
-        '<tr class="total"><td>Net Merchant Financial Value<br><span class="small muted">Incremental gross profit less voucher cost · Excel-aligned estimate</span></td><td class="num">' + roiProfitAmount(merchantFinancialValue) + '</td></tr></tbody></table></div>' +
-        '<p class="small muted mt-1">Other campaign costs are included in Rewards net ROI but excluded from this Excel-aligned metric. For ' + outlets + ' outlets, the illustrative subscription is ' + JSM.rm0(cost) + '/month. Reported recoveries are separate.</p></div>' +
+        '<div class="card"><h3>Net Merchant Financial Value (estimated, not realized cash)</h3><div class="table-wrap"><table class="table"><thead><tr><th>Financial value component</th><th class="num">Amount</th></tr></thead><tbody>' +
+        '<tr><td><b>Verified payment recovery</b></td><td class="num">' + roiProfitAmount(verifiedPaymentRecovery) + '</td></tr>' +
+        '<tr><td><b>Actual labour cost savings</b></td><td class="num">' + rm(actualLabourSavings) + '</td></tr>' +
+        '<tr><td><b>Net incremental profit from DRAGON10</b><div class="small muted">After voucher and other campaign costs</div></td><td class="num">' + roiProfitAmount(voucher.net) + '</td></tr>' +
+        '<tr><td><b>Subscription fee</b></td><td class="num">−' + rm(subscriptionFee) + '</td></tr>' +
+        '<tr><td><b>Other incremental merchant costs</b></td><td class="num">−' + rm(otherIncrementalCosts) + '</td></tr>' +
+        '<tr class="total"><td>Net Merchant Financial Value</td><td class="num">' + roiProfitAmount(merchantFinancialValue) + '</td></tr></tbody></table></div>' +
+        '<p class="small muted mt-1">The RM742.30 reported recovery above is not independently verified and is excluded; financial value is Incomplete until verified recovery is supplied. Productivity is excluded. Promotion costs are already deducted from net incremental profit. Subscription is ' + (c.m.stage === 'subscribed' ? JSM.rm0(cost) + '/month' : 'RM0 during the free trial') + '.</p></div>' +
         '<div class="card"><h3>Estimated productivity value (separate; not financial value)</h3><div class="value">' + rm(timeSavedValue) + '</div><p class="small muted mt-1">12.5 hours × RM30/hour of non-cash reconciliation capacity. Not realized savings unless payroll cost is reduced; excluded from Net Merchant Financial Value.</p></div></div>' +
         '<div class="card mt-2"><h3>Operational improvements (not counted as financial gains)</h3><ul class="small" style="padding-left:18px;line-height:1.9;margin:0">' +
         '<li><b>Duplicate payment:</b> one RM64.10 bill was charged twice (RM128.20 paid); the RM64.10 duplicate excess is pending refund and is not a financial gain.</li>' +
@@ -379,7 +392,7 @@
         '<li>1,284 group bills split and matched automatically</li><li>Average time to settle a group bill: <b>3 min</b> (was ~11 min, est.)</li><li>4 verified diner reviews received</li></ul></div>' +
         '<div class="card mt-2"><h3>Reserve alerts and supplier lead time</h3><p class="small muted">Illustrative 30-day forecast using the selected outlet’s reserve setting and forecast inputs.</p>' + reserveAlertHtml +
         '<div class="alert warn mt-1"><span class="alert-ico">≈</span><div><b>Supplier lead time: Incomplete</b> · no supplier order dates, delivery dates or supplier-set lead-time data is available.</div></div></div>' +
-        '<div class="card soft mt-2"><b>How we estimate value</b><p class="small muted" style="margin:6px 0 0">Excel-aligned Net Merchant Financial Value = campaign sales × illustrative incremental revenue share × gross margin, less voucher cost. Rewards net ROI separately subtracts voucher and other campaign costs. Staff time is valued at RM30/hour as non-cash capacity and is shown separately, not added to financial value. Campaign attribution and margin are assumptions. Operational improvements and duplicate-payment reversals are not financial gains.</p></div>' +
+        '<div class="card soft mt-2"><b>How we estimate value</b><p class="small muted" style="margin:6px 0 0">Net Merchant Financial Value = verified payment recovery + actual labour savings + net incremental profit − subscription fee − other costs. Estimated productivity, refunds and settlement-timing improvements are excluded. Voucher ROI is calculated separately; its net incremental profit already includes campaign costs. Campaign attribution and margin are assumptions.</p></div>' +
         '<div class="card mt-2 row between"><div><b>Your trial ends in ' + JSM.trialLeft(c.m) + ' days.</b><div class="small muted">The full report arrives on day 30. Then choose to subscribe, or simply stop. No card was taken.</div></div><a class="btn btn-primary" href="subscription.html">See plan</a></div>' + ILLUS;
     }
   };
@@ -411,26 +424,35 @@
   }
   function roiPercent(value) {
     var number = roiNumber(value);
-    return number === null ? 'Incomplete' : number + '%';
+    return number === null ? 'Incomplete' : (number <= 1 ? number * 100 : number) + '%';
   }
   function roi(cp) {
     cp = cp || {};
-    var sales = roiNumber(cp.sales), incrementalPct = roiNumber(cp.incrementalPct), margin = roiNumber(cp.margin);
-    var voucherCost = roiNumber(cp.cost), otherCost = roiNumber(cp.otherCost), missing = [];
+    var sales = roiNumber(cp.sales), incrementalPct = roiNumber(cp.incrementalPct);
     if (incrementalPct !== null && incrementalPct > 100) incrementalPct = null;
+    var hasIncrementalRevenue = cp.incrementalRevenue != null;
+    var incrementalRevenue = hasIncrementalRevenue ? roiNumber(cp.incrementalRevenue)
+      : sales !== null && incrementalPct !== null ? sales * incrementalPct / 100 : null;
+    var margin = roiNumber(cp.margin);
     if (margin !== null && margin > 100) margin = null;
-    if (sales === null) missing.push('sales');
-    if (voucherCost === null || otherCost === null) missing.push('costs');
-    if (incrementalPct === null) missing.push('incrementalPct');
+    var marginRate = margin === null ? null : margin <= 1 ? margin : margin / 100;
+    var voucherCost = roiNumber(cp.cost), otherCost = roiNumber(cp.otherCost);
+    var totalCost = cp.totalCampaignCosts == null
+      ? voucherCost === null || otherCost === null ? null : voucherCost + otherCost
+      : roiNumber(cp.totalCampaignCosts);
+    var missing = [];
+    if (incrementalRevenue === null) missing.push('incrementalRevenue');
+    if (totalCost === null) missing.push('costs');
     if (margin === null) missing.push('margin');
-    var result = { status: 'Incomplete', missing: missing, sales: sales, incrementalPct: incrementalPct, margin: margin,
+    var result = { status: 'Incomplete', missing: missing, sales: sales, incrementalPct: incrementalPct,
+      incrementalRevenue: incrementalRevenue, margin: margin,
       gross: null, net: null, voucherCost: voucherCost, otherCost: otherCost,
       totalCost: null, roi: null };
     if (missing.length) return result;
-    result.totalCost = voucherCost + otherCost;
-    result.gross = sales * incrementalPct / 100 * margin / 100;
+    result.totalCost = totalCost;
+    result.gross = incrementalRevenue * marginRate;
     result.net = result.gross - result.totalCost;
-    result.roi = result.totalCost ? result.net / result.totalCost * 100 : null;
+    result.roi = result.totalCost ? result.net / result.totalCost : null;
     if (!isFinite(result.gross) || !isFinite(result.totalCost) || !isFinite(result.net) || (result.roi !== null && !isFinite(result.roi))) {
       result.status = 'Incomplete';
       result.missing = ['calculation'];
@@ -440,14 +462,31 @@
     result.status = 'Complete';
     return result;
   }
-  function netMerchantFinancialValue(cp) {
-    var result = roi(cp);
-    return result.status === 'Incomplete' ? null : result.gross - result.voucherCost;
+  function financialInput(value, allowNegative) {
+    if (typeof value !== 'number' && typeof value !== 'string') return null;
+    if (typeof value === 'string') {
+      value = value.trim();
+      if (!value) return null;
+      value = Number(value);
+    }
+    return isFinite(value) && (allowNegative || value >= 0) ? value : null;
+  }
+  function netMerchantFinancialValue(input) {
+    if (!input) return 'Incomplete';
+    var recovery = financialInput(input.verifiedPaymentRecovery, false);
+    var labourSavings = financialInput(input.actualLabourSavings, false);
+    var netProfit = financialInput(input.netIncrementalProfit, true);
+    var subscription = financialInput(input.subscriptionFee, false);
+    var otherCosts = financialInput(input.otherCosts, false);
+    if (recovery === null || labourSavings === null || netProfit === null ||
+        subscription === null || otherCosts === null) return 'Incomplete';
+    var value = recovery + labourSavings + netProfit - subscription - otherCosts;
+    return isFinite(value) ? value : 'Incomplete';
   }
   window.JSMerchant = window.JSMerchant || {};
   window.JSMerchant.roi = roi;
   window.JSMerchant.netMerchantFinancialValue = netMerchantFinancialValue;
-  function roiLabel(result) { return result.status === 'Incomplete' ? 'Incomplete' : result.roi === null ? 'N/A' : (result.roi >= 0 ? '+' : '') + Math.round(result.roi) + '%'; }
+  function roiLabel(result) { return result.status === 'Incomplete' ? 'Incomplete' : result.roi === null ? 'N/A' : (result.roi >= 0 ? '+' : '') + Math.round(result.roi * 100) + '%'; }
   function roiClass(result) { return result.status === 'Incomplete' || result.roi === null ? 'muted' : result.roi >= 0 ? 'ok-t' : 'bad-t'; }
   P.rewards = {
     title: 'Rewards & vouchers', sub: 'Restaurant-funded vouchers and points, with ROI. JomSplit does not fund or hold any value.',
