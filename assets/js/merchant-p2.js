@@ -10,7 +10,7 @@
   var M = window.JS_MDATA;
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
-  var ILLUS = '<p class="hint mt-2">Illustrative – pending Member 4 validation. All figures are fictional.</p>';
+  var ILLUS = '<p class="hint mt-2">Illustrative figures, subject to pilot validation. All figures are fictional.</p>';
   function spin(msg) { return '<div class="row" style="padding:10px 0"><span class="spinner" style="width:24px;height:24px;border-width:3px"></span><span class="muted">' + msg + '</span></div>'; }
 
   // =========================================================
@@ -359,6 +359,11 @@
       var reserveAlerts = !forecastInputsComplete ? null : JSForecast.ranges(
         Object.assign({}, reportOutlet, { reserve: reportReserve }), { days: 30 });
       function reserveAlert(label, result) {
+        if (result.firstNegative) {
+          var negativeShortfall = Math.max(0, result.reserve - result.firstNegative.balance);
+          var maxNegativeShortfall = Math.max(0, result.reserve - result.low.balance);
+          return '<div class="alert bad mb-1"><span class="alert-ico">⛔</span><div><b>' + label + ' negative cash alert:</b> projected cash falls below RM0 on <b>' + JSM.fmtDW(result.firstNegative.date) + '</b>; reserve shortfall at alert ' + rm(negativeShortfall) + ' (maximum ' + rm(maxNegativeShortfall) + ' on ' + JSM.fmtDW(result.low.date) + ').</div></div>';
+        }
         if (!result.firstBelow) return '<div class="alert ok mb-1"><span class="alert-ico">✓</span><div><b>' + label + ':</b> no reserve breach in the 30-day forecast.</div></div>';
         var shortfall = Math.max(0, result.reserve - result.firstBelow.balance);
         var maxShortfall = Math.max(0, result.reserve - result.low.balance);

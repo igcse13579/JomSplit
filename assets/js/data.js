@@ -2,7 +2,7 @@
    JomSplit prototype — fictional demo data
    Dragon One Dining is a FICTIONAL restaurant. All people,
    figures and transactions below are invented for the demo.
-   Figures are illustrative, pending Member 4 validation.
+   Illustrative figures, subject to pilot validation.
    ========================================================= */
 window.JS_DATA = {
   demoDate: '2026-12-08', // fixed "today" so every screen tells the same story

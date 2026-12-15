@@ -12,7 +12,7 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function qs(k) { var m = new RegExp('[?&]' + k + '=([^&]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : null; }
-  var ILLUS = '<p class="hint mt-2">Illustrative calculation – pending Member 4 validation. All figures are fictional.</p>';
+  var ILLUS = '<p class="hint mt-2">Illustrative figures, subject to pilot validation. All figures are fictional.</p>';
 
   // =========================================================
   // AUTH: login / register (standalone layout)

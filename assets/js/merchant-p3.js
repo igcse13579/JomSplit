@@ -9,7 +9,7 @@
   var M = window.JS_MDATA;
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
-  var ILLUS = '<p class="hint mt-2">Illustrative – pending Member 4 validation. All figures are fictional.</p>';
+  var ILLUS = '<p class="hint mt-2">Illustrative figures, subject to pilot validation. All figures are fictional.</p>';
 
   // =========================================================
   // ORDER CHECKS (kitchen tickets vs bills)

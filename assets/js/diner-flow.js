@@ -306,7 +306,7 @@
     return '<div class="card flat" style="padding:14px 16px">' + lines + '</div>' +
       '<div class="section-title"><h3>Each person pays</h3><a href="#" data-breakdown>Breakdown</a></div>' +
       '<div class="list">' + people + '</div>' + status +
-      '<p class="hint mt-1">Illustrative calculation, pending Member 4 validation. Charges and the voucher are shared in proportion to what each person had.</p>';
+      '<p class="hint mt-1">Illustrative split calculation; figures are subject to pilot validation. Charges and the voucher are shared in proportion to what each person had.</p>';
   }
 
   S.bill = function () {

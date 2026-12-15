@@ -1,6 +1,6 @@
 /* =========================================================
    JomSplit prototype — cash-flow forecast engine (illustrative)
-   Rule-based, deterministic. Pending Member 4 validation.
+   Rule-based, deterministic. Illustrative figures, subject to pilot validation.
 
    Each day:  balance = previous balance
                         + cash sales (same day)
@@ -30,9 +30,15 @@
     var required = ['openingCash', 'expectedReceipts', 'otherInflows', 'delayedReceipts',
       'variableExpenses', 'fixedExpenses', 'receiptChange', 'variableChange'];
     if (!input) return 'Incomplete';
-    return required.every(function (key) {
+    var complete = required.every(function (key) {
       return typeof input[key] === 'number' && isFinite(input[key]);
-    }) ? 'Complete' : 'Incomplete';
+    });
+    if (!complete) return 'Incomplete';
+    var nonNegative = ['expectedReceipts', 'otherInflows', 'delayedReceipts',
+      'variableExpenses', 'fixedExpenses'];
+    if (!nonNegative.every(function (key) { return input[key] >= 0; }) ||
+        input.receiptChange < -1 || input.variableChange < -1) return 'Incomplete';
+    return 'Complete';
   }
 
   function calculateClosingCash(input) {
@@ -47,6 +53,7 @@
   function liquidityStatus(balance, reserve) {
     if (typeof balance !== 'number' || !isFinite(balance) ||
         typeof reserve !== 'number' || !isFinite(reserve)) return 'Incomplete';
+    if (balance < 0) return 'Negative cash';
     return balance < reserve ? 'Below reserve' : 'At / above reserve';
   }
 
@@ -136,7 +143,7 @@
         balance: bal, reserveStatus: reserveStatus, events: ev[i] };
       days.push(row);
       if (bal < low.balance) low = row;
-      if (reserveStatus === 'Below reserve') { below++; if (!firstBelow) firstBelow = row; }
+      if (bal < outlet.reserve) { below++; if (!firstBelow) firstBelow = row; }
       if (bal < 0 && !firstNegative) firstNegative = row;
     }
     var afterHorizonTotal = afterHorizon.reduce(function (sum, payment) { return sum + payment.amount; }, 0);

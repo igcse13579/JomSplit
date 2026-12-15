@@ -1,5 +1,5 @@
 /* =========================================================
-   JomSplit split engine (illustrative — pending Member 4 validation)
+   JomSplit split engine (illustrative; figures subject to pilot validation)
    All money is handled in integer sen to avoid rounding errors.
 
    Order of charges:

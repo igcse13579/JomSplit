@@ -11,7 +11,7 @@
       throw new Error('Load the split, merchant and forecast business functions before running tests.');
     }
 
-    var excelTests = [], splitTests = [];
+    var excelTests = [], splitTests = [], forecastTests = [];
     function equal(actual, expected) {
       return actual === expected;
     }
@@ -68,13 +68,13 @@
     var roiCases = [
       ['Base case', roiBase, 1],
       ['Loss case', roiLoss, -0.6],
-      ['No campaign cost', roiFree, ''],
+      ['No campaign cost', roiFree, 'N/A'],
       ['Incomplete Data Test', roiIncomplete, 'Incomplete']
     ];
     roiCases.forEach(function (item) {
       record(excelTests, 'Voucher ROI', item[0], item[2], function () {
         var result = merchant.roi(item[1]);
-        return result.status === 'Incomplete' ? 'Incomplete' : result.roi === null ? '' : result.roi;
+        return result.status === 'Incomplete' ? 'Incomplete' : result.roi === null ? 'N/A' : result.roi;
       }, typeof item[2] === 'number' ? close : equal);
     });
 
@@ -91,15 +91,15 @@
     });
 
     var forecastCases = [
-      ['Base case', cashInput(), 4000],
-      ['Downside', cashInput({ receiptChange: -0.2, variableChange: 0.1 }), 1800],
-      ['Settlement delay', cashInput({ delayedReceipts: 2000 }), 2000],
-      ['Incomplete Data Test', cashInput({ expectedReceipts: undefined }), 'Incomplete']
+      ['Cash flow forecast', 'Base case', cashInput(), 4000],
+      ['Scenario analysis', 'Downside', cashInput({ receiptChange: -0.2, variableChange: 0.1 }), 1800],
+      ['Scenario analysis', 'Settlement delay', cashInput({ delayedReceipts: 2000 }), 2000],
+      ['Cash flow forecast', 'Incomplete Data Test', cashInput({ expectedReceipts: undefined }), 'Incomplete']
     ];
     forecastCases.forEach(function (item) {
-      record(excelTests, 'Cash flow forecast', item[0], item[2], function () {
-        return forecast.calculateClosingCash(item[1]);
-      }, typeof item[2] === 'number' ? close : equal);
+      record(excelTests, item[0], item[1], item[3], function () {
+        return forecast.calculateClosingCash(item[2]);
+      }, typeof item[3] === 'number' ? close : equal);
     });
 
     [
@@ -112,7 +112,19 @@
     });
 
     record(excelTests, 'Data completeness', 'Incomplete Data Test', 'Incomplete', function () {
-      return forecast.dataCompleteness(cashInput({ expectedReceipts: undefined }));
+      var missingInput = cashInput({ expectedReceipts: undefined });
+      var invalidInput = cashInput({ expectedReceipts: -1 });
+      return forecast.dataCompleteness(missingInput) === 'Incomplete' &&
+        forecast.dataCompleteness(invalidInput) === 'Incomplete' &&
+        forecast.calculateClosingCash(invalidInput) === 'Incomplete'
+        ? 'Incomplete' : 'Complete';
+    });
+
+    record(forecastTests, 'Negative cash alert', 'Negative closing cash', 'Negative cash', function () {
+      var balance = forecast.calculateClosingCash(cashInput({
+        openingCash: 0, expectedReceipts: 1000, variableExpenses: 500, fixedExpenses: 1000
+      }));
+      return forecast.liquidityStatus(balance, 0);
     });
 
     record(splitTests, 'Split', 'Excel equal split formula', {
@@ -193,7 +205,7 @@
         actual.shares.every(function (share, i) { return close(share, expected.shares[i]); });
     });
 
-    var results = excelTests.concat(splitTests);
+    var results = excelTests.concat(splitTests, forecastTests);
     return {
       version: VERSION,
       exportedAt: new Date().toISOString().slice(0, 10),
@@ -203,6 +215,9 @@
       splitTestCount: splitTests.length,
       splitPassed: splitTests.filter(function (result) { return result.status === 'Pass'; }).length,
       splitFailed: splitTests.filter(function (result) { return result.status !== 'Pass'; }).length,
+      forecastTestCount: forecastTests.length,
+      forecastPassed: forecastTests.filter(function (result) { return result.status === 'Pass'; }).length,
+      forecastFailed: forecastTests.filter(function (result) { return result.status !== 'Pass'; }).length,
       results: results
     };
   }
@@ -211,10 +226,13 @@
     var report = runTestCases();
     var rows = [['Version', 'Export date', 'Suite', 'Feature', 'Test case', 'Expected', 'Actual', 'Status']];
     report.results.forEach(function (result, index) {
+      var suite = index < report.excelTestCount ? 'Prototype Validation'
+        : index < report.excelTestCount + report.splitTestCount ? 'Additional split tests'
+          : 'Additional forecast tests';
       rows.push([
         report.version,
         report.exportedAt,
-        index < report.excelTestCount ? 'Prototype Validation' : 'Additional split tests',
+        suite,
         result.feature,
         result.testCase,
         JSON.stringify(result.expected),

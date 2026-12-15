@@ -1,7 +1,7 @@
 /* =========================================================
    JomSplit prototype — fictional MERCHANT demo data
    Dragon One Dining is fictional. All figures are invented and
-   illustrative, pending Member 4 validation.
+   illustrative figures, subject to pilot validation.
    ========================================================= */
 window.JS_MDATA = {
   today: '2026-12-08',            // Tuesday
