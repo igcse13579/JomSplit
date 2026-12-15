@@ -113,10 +113,17 @@
 
     record(excelTests, 'Data completeness', 'Incomplete Data Test', 'Incomplete', function () {
       var missingInput = cashInput({ expectedReceipts: undefined });
-      var invalidInput = cashInput({ expectedReceipts: -1 });
+      var invalidInputs = [
+        cashInput({ expectedReceipts: -1 }),
+        cashInput({ expectedReceipts: 100, receiptChange: -0.5, delayedReceipts: 51 }),
+        cashInput({ receiptChange: -1.01 }),
+        cashInput({ variableChange: -1.01 })
+      ];
       return forecast.dataCompleteness(missingInput) === 'Incomplete' &&
-        forecast.dataCompleteness(invalidInput) === 'Incomplete' &&
-        forecast.calculateClosingCash(invalidInput) === 'Incomplete'
+        invalidInputs.every(function (input) {
+          return forecast.dataCompleteness(input) === 'Incomplete' &&
+            forecast.calculateClosingCash(input) === 'Incomplete';
+        })
         ? 'Incomplete' : 'Complete';
     });
 

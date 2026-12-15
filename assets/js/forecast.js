@@ -38,6 +38,8 @@
       'variableExpenses', 'fixedExpenses'];
     if (!nonNegative.every(function (key) { return input[key] >= 0; }) ||
         input.receiptChange < -1 || input.variableChange < -1) return 'Incomplete';
+    var adjustedReceipts = input.expectedReceipts * (1 + input.receiptChange);
+    if (!isFinite(adjustedReceipts) || input.delayedReceipts > adjustedReceipts) return 'Incomplete';
     return 'Complete';
   }
 
