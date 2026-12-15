@@ -292,9 +292,9 @@
   function summaryHTML(key, st, r) {
     var b = billDef(key);
     var lines = '<div class="kv"><span>Subtotal (' + r.items.length + ' items)</span><span class="num">' + rmS(r.subtotal) + '</span></div>';
-    if (b.voucher) lines += '<div class="kv"><span>Voucher ' + esc(b.voucher.code) + ' <span class="badge ok">restaurant-funded</span></span><span class="num">' + (r.discount ? '−' + rmS(r.discount) : rmS(0)) + '</span></div>';
     if (r.charges.serviceChargePct) lines += '<div class="kv"><span>Service charge ' + r.charges.serviceChargePct + '%</span><span class="num">' + rmS(r.serviceCharge) + '</span></div>';
     if (r.charges.sstPct) lines += '<div class="kv"><span>SST ' + r.charges.sstPct + '%</span><span class="num">' + rmS(r.sst) + '</span></div>';
+    if (b.voucher) lines += '<div class="kv"><span>Voucher ' + esc(b.voucher.code) + ' <span class="badge ok">restaurant-funded</span></span><span class="num">' + (r.discount ? '−' + rmS(r.discount) : rmS(0)) + '</span></div>';
     lines += '<div class="kv total"><span>' + (key === 'ocr' ? 'Receipt total' : 'Table total') + '</span><span class="num">' + rmS(r.total) + '</span></div>';
 
     var people = st.diners.map(function (id) {
@@ -393,12 +393,12 @@
       if (bd) bd.addEventListener('click', function (e) {
         e.preventDefault();
         var r = calc(key, st);
-        J.sheet('<h3>Breakdown per person</h3><div class="table-wrap"><table class="table"><thead><tr><th></th><th class="num">Items</th><th class="num">Voucher</th><th class="num">SC</th><th class="num">SST</th><th class="num">Pays</th></tr></thead><tbody>' +
+        J.sheet('<h3>Breakdown per person</h3><div class="table-wrap"><table class="table"><thead><tr><th></th><th class="num">Items</th><th class="num">SC</th><th class="num">SST</th><th class="num">Voucher</th><th class="num">Pays</th></tr></thead><tbody>' +
           st.diners.map(function (id) {
             var p = r.per[id];
-            return '<tr><td>' + dname(id) + '</td><td class="num">' + (p.subtotal / 100).toFixed(2) + '</td><td class="num">−' + (p.discount / 100).toFixed(2) + '</td><td class="num">' + (p.serviceCharge / 100).toFixed(2) + '</td><td class="num">' + (p.sst / 100).toFixed(2) + '</td><td class="num"><b>' + (p.total / 100).toFixed(2) + '</b></td></tr>';
+            return '<tr><td>' + dname(id) + '</td><td class="num">' + (p.subtotal / 100).toFixed(2) + '</td><td class="num">' + (p.serviceCharge / 100).toFixed(2) + '</td><td class="num">' + (p.sst / 100).toFixed(2) + '</td><td class="num">−' + (p.discount / 100).toFixed(2) + '</td><td class="num"><b>' + (p.total / 100).toFixed(2) + '</b></td></tr>';
           }).join('') +
-          '<tr class="total"><td>Total</td><td class="num">' + (r.subtotal / 100).toFixed(2) + '</td><td class="num">−' + (r.discount / 100).toFixed(2) + '</td><td class="num">' + (r.serviceCharge / 100).toFixed(2) + '</td><td class="num">' + (r.sst / 100).toFixed(2) + '</td><td class="num">' + (r.total / 100).toFixed(2) + '</td></tr></tbody></table></div>' +
+          '<tr class="total"><td>Total</td><td class="num">' + (r.subtotal / 100).toFixed(2) + '</td><td class="num">' + (r.serviceCharge / 100).toFixed(2) + '</td><td class="num">' + (r.sst / 100).toFixed(2) + '</td><td class="num">−' + (r.discount / 100).toFixed(2) + '</td><td class="num">' + (r.total / 100).toFixed(2) + '</td></tr></tbody></table></div>' +
           '<p class="hint mt-1">Rounded to the sen. Leftover sen go to the largest remainders so every column adds up exactly.</p>');
       });
     }
@@ -612,9 +612,9 @@
       '<div class="hint">Bill ' + esc(b.billNo) + ' · 8 Dec 2026</div></div><div class="rc-sep"></div>' +
       mine + '<div class="rc-sep"></div>' +
       '<div class="kv"><span>Items subtotal</span><span class="num">' + (me.subtotal / 100).toFixed(2) + '</span></div>' +
-      (me.discount ? '<div class="kv"><span>Voucher (restaurant-funded)</span><span class="num">−' + (me.discount / 100).toFixed(2) + '</span></div>' : '') +
       (me.serviceCharge ? '<div class="kv"><span>Service charge</span><span class="num">' + (me.serviceCharge / 100).toFixed(2) + '</span></div>' : '') +
       (me.sst ? '<div class="kv"><span>SST</span><span class="num">' + (me.sst / 100).toFixed(2) + '</span></div>' : '') +
+      (me.discount ? '<div class="kv"><span>Voucher (restaurant-funded)</span><span class="num">−' + (me.discount / 100).toFixed(2) + '</span></div>' : '') +
       '<div class="kv total"><span>You paid</span><span class="num">' + rmS(me.total) + '</span></div><div class="rc-sep"></div>' +
       '<div class="kv"><span>Method</span><span>' + esc(p.method) + '</span></div><div class="kv"><span>Reference</span><span>' + esc(p.ref) + '</span></div>' +
       '<div class="kv"><span>Status</span><span class="badge ok">Verified by provider (simulated)</span></div>' +

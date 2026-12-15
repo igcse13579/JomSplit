@@ -86,9 +86,9 @@
             '<div class="rc-sep"></div>' +
             (p.subtotal != null ?
               '<div class="kv"><span>Items</span><span class="num">' + rm(p.subtotal / 100) + '</span></div>' +
-              (p.discount ? '<div class="kv"><span>Restaurant voucher</span><span class="num">' + rm(-p.discount / 100) + '</span></div>' : '') +
               '<div class="kv"><span>Service charge</span><span class="num">' + rm(p.serviceCharge / 100) + '</span></div>' +
-              '<div class="kv"><span>SST</span><span class="num">' + rm(p.sst / 100) + '</span></div>' : '') +
+              '<div class="kv"><span>SST</span><span class="num">' + rm(p.sst / 100) + '</span></div>' +
+              (p.discount ? '<div class="kv"><span>Restaurant voucher</span><span class="num">' + rm(-p.discount / 100) + '</span></div>' : '') : '') +
             '<div class="kv total"><span>Claim amount</span><span class="num">' + rm(c.amount) + '</span></div>' +
           '</div>' +
         '</div>' +

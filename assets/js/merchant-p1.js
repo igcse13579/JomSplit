@@ -192,15 +192,17 @@
   }
   function tableEightRow() {
     var s = store.get('bill:pos', null), T = D.tableBill;
-    var total = 200.55, paid = 0, statuses = [];
+    var paid = 0, statuses = [];
     var names = { you: 'G16Sep26', meiling: 'Mei Ling', jason: 'Jason', arjun: 'Arjun' };
-    var per = { you: 42.61, meiling: 51.24, jason: 49.77, arjun: 56.93 };
+    var initial = { mode: 'item', diners: T.diners.slice(), removed: {}, shares: {}, percents: {}, custom: {}, voucherOn: true, payer: 'you' };
+    T.items.forEach(function (item) {
+      initial.shares[item.id] = Object.assign({}, item.share);
+      if (item.duplicateOf) initial.removed[item.id] = true;
+    });
+    var split = JSSplit.compute(T, s || initial), total = split.total / 100, per = {};
+    Object.keys(split.per).forEach(function (id) { per[id] = split.per[id].total / 100; });
     var pays = s && s.payments && Object.keys(s.payments).length ? s.payments : { meiling: { status: 'paid' }, arjun: { status: 'failed' } };
     var dup = false, failed = [];
-    if (s && s.mode === 'full') per = { you: total, meiling: 0, jason: 0, arjun: 0 };
-    else if (s && s.phase !== 'split' && window.JSSplit) {
-      try { var r = JSSplit.compute(T, s); Object.keys(per).forEach(function (k) { per[k] = r.per[k].total / 100; }); total = r.total / 100; } catch (e) {}
-    }
     Object.keys(per).forEach(function (id) {
       var p = pays[id];
       if (p && p.status === 'paid') { paid += per[id]; if (p.duplicate) dup = true; }

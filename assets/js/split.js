@@ -3,8 +3,8 @@
    All money is handled in integer sen to avoid rounding errors.
 
    Order of charges:
-     subtotal → minus voucher (if min. spend met) → + service charge
-     → + SST on (net + service charge) → table total
+     subtotal → + service charge → + SST on (subtotal + service charge)
+     → minus voucher (if min. spend met) → table total
    Each component is split in sen with largest remainder; diner totals
    are the sums of their components.
    ========================================================= */
@@ -81,11 +81,12 @@
 
     var S = items.reduce(function (s, it) { return s + sen(it.price); }, 0);
     var v = bill.voucher;
-    var D = (v && state.voucherOn !== false && S >= sen(v.minSpend || 0)) ? Math.min(sen(v.amount), S) : 0;
-    var N = S - D;
-    var SC = Math.round(N * (ch.serviceChargePct || 0) / 100);
-    var SST = Math.round((N + SC) * (ch.sstPct || 0) / 100);
-    var T = N + SC + SST;
+    var SC = Math.round(S * (ch.serviceChargePct || 0) / 100);
+    var SST = Math.round((S + SC) * (ch.sstPct || 0) / 100);
+    var grossTotal = S + SC + SST;
+    var D = (v && state.voucherOn !== false && S >= sen(v.minSpend || 0))
+      ? Math.min(sen(v.amount), grossTotal) : 0;
+    var T = grossTotal - D;
 
     var res = {
       items: items, subtotal: S, discount: D, serviceCharge: SC, sst: SST, total: T,
@@ -158,16 +159,19 @@
     // ---- allocate each component so every column adds up exactly ----
     var subPer, discPer, scPer, sstPer;
     if (mode === 'custom' && customValid) {
-      var totalPer = w, scCaps = {}, sstCaps = {}, netCaps = {}, netPer = {};
-      ids.forEach(function (id) { scCaps[id] = totalPer[id]; });
-      scPer = largestRemainder(SC, ids, w, scCaps);
-      ids.forEach(function (id) { sstCaps[id] = totalPer[id] - scPer[id]; });
-      sstPer = largestRemainder(SST, ids, w, sstCaps);
-      ids.forEach(function (id) { netCaps[id] = totalPer[id] - scPer[id] - sstPer[id]; });
-      netPer = largestRemainder(N, ids, w, netCaps);
-      discPer = largestRemainder(D, ids, w);
+      var allocationWeights = Object.assign({}, w), weightTotal = ids.reduce(function (sum, id) { return sum + allocationWeights[id]; }, 0);
+      if (!weightTotal) ids.forEach(function (id) { allocationWeights[id] = 1; });
+      discPer = largestRemainder(D, ids, allocationWeights);
+      var grossPer = {}, scCaps = {}, sstCaps = {};
+      ids.forEach(function (id) {
+        grossPer[id] = w[id] + discPer[id];
+        scCaps[id] = grossPer[id];
+      });
+      scPer = largestRemainder(SC, ids, allocationWeights, scCaps);
+      ids.forEach(function (id) { sstCaps[id] = grossPer[id] - scPer[id]; });
+      sstPer = largestRemainder(SST, ids, allocationWeights, sstCaps);
       subPer = {};
-      ids.forEach(function (id) { subPer[id] = netPer[id] + discPer[id]; });
+      ids.forEach(function (id) { subPer[id] = grossPer[id] - scPer[id] - sstPer[id]; });
     } else {
       subPer = largestRemainder(S, ids, w);
       discPer = largestRemainder(D, ids, w, subPer);
